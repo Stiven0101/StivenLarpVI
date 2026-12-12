@@ -1,0 +1,1226 @@
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index c04e83d..d9443a9 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -15344,7 +15344,7 @@ impl Meter {
+             self.caption = Some(buffer);
+         }
+         let Some(caption) = &self.caption else { return };
+-        let text = format!(" | LarpCity {} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame", build_name());
++        let text = format!(" | StivenLVDK {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
+         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
+         text.push(0);
+         // Setting the text waits for the window's thread (a title thread,
+diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
+index 98a15af..53d8a86 100644
+--- a/crates/larp-gpu/src/overlay.rs
++++ b/crates/larp-gpu/src/overlay.rs
+@@ -16,6 +16,7 @@
+ 
+ mod font;
+ pub mod perf;
++#[allow(dead_code)] // StivenLVDK: the simple size is the text panel now, as in the VODKA core
+ mod painted;
+ pub mod panels;
+ 
+@@ -279,9 +280,10 @@ impl Look {
+         Look { scale: scale as f32, margin: MARGIN, row: ROW_H, border: true }
+     }
+ 
+-    /// The corner panel's: closer set, with no line around it.
++    /// The corner's and the top's panels: closer set, with a line around them
++    /// (StivenLVDK: the same card as the VODKA core's).
+     fn corner(scale: f32) -> Look {
+-        Look { scale, margin: 12, row: 22, border: false }
++        Look { scale, margin: 12, row: 22, border: true }
+     }
+ 
+     /// A length before scaling, in the picture's pixels.
+@@ -290,22 +292,34 @@ impl Look {
+     }
+ }
+ 
+-const BACKGROUND: [u8; 3] = [16, 18, 24];
+-const BORDER: [u8; 3] = [58, 74, 102];
+-const TITLE_BAND: [u8; 3] = [26, 32, 46];
+-const SELECTED_BAND: [u8; 3] = [36, 54, 86];
+-const RULE: [u8; 3] = [46, 54, 70];
+-const MARK: [u8; 3] = [238, 241, 246];
++// StivenLVDK: the pink and black theme of the launcher, with the same values the
++// VODKA core gets in `LARP_OVERLAY_THEME`, so both cores' panels look the same.
++const BACKGROUND: [u8; 3] = [0x0B, 0x0B, 0x0F];
++const BORDER: [u8; 3] = [0x5A, 0x24, 0x40];
++const TITLE_BAND: [u8; 3] = [0x12, 0x12, 0x18];
++/// The surface (#18141A) with a fifth of the accent.
++const SELECTED_BAND: [u8; 3] = [0x46, 0x19, 0x30];
++const RULE: [u8; 3] = [0x2A, 0x2A, 0x36];
++/// A meter's empty track.
++const TRACK: [u8; 3] = [0x18, 0x14, 0x1A];
++const MARK: [u8; 3] = [0xF2, 0xF2, 0xF5];
++/// The theme's pink.
++pub(crate) const ACCENT: [u8; 3] = [0xFF, 0x2E, 0x88];
++/// The generated rate stands large, the title's own beside it in this light pink.
++pub(crate) const BASE_RATE: [u8; 3] = [0xFF, 0xC4, 0xDE];
++/// The memory bars' free space, small pools together, and what no pool names.
++pub(crate) const FREE: [u8; 3] = BORDER;
++pub(crate) const OTHER: [u8; 3] = [0x7C, 0x7C, 0x8E];
++pub(crate) const UNNAMED: [u8; 3] = [0x24, 0x16, 0x1F];
+ 
+ fn tone(tone: Tone) -> [u8; 3] {
+     match tone {
+-        Tone::Heading => [238, 241, 246],
+-        Tone::Text => [214, 220, 230],
+-        Tone::Dim => [128, 138, 152],
+-        Tone::Value => [146, 210, 255],
+-        Tone::Fixed => [228, 182, 100],
+-        Tone::Now => [132, 204, 148],
+-        Tone::Later => [212, 170, 112],
++        Tone::Heading => MARK,
++        Tone::Text => [0xE9, 0xE9, 0xED],
++        Tone::Dim => [0xA3, 0xA3, 0xB5],
++        Tone::Value => ACCENT,
++        Tone::Fixed | Tone::Later => [0xBF, 0xA0, 0x6C],
++        Tone::Now => [0x7F, 0xA6, 0x8A],
+         Tone::Rgb(colour) => colour,
+     }
+ }
+@@ -388,8 +402,15 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+         let rh = row_height(&row.band, &look);
+         let (y0, y1) = (px(y), px(y + rh));
+         match &row.band {
+-            Band::Title => fill(one, y0, width - one, y1, TITLE_BAND),
+-            Band::Selected => fill(px(look.margin / 2), y0, width - px(look.margin / 2), y1, SELECTED_BAND),
++            Band::Title => {
++                fill(one, y0, width - one, y1, TITLE_BAND);
++                fill(one, y1.saturating_sub(one), width - one, y1, RULE);
++            }
++            Band::Selected => {
++                let left = px(look.margin / 2);
++                fill(left, y0, width.saturating_sub(left), y1, SELECTED_BAND);
++                fill(left, y0, left + px(3).max(1), y1, ACCENT);
++            }
+             Band::Rule => {
+                 let line = px(y + rh / 2);
+                 fill(px(look.margin), line, width - px(look.margin), line + one, RULE);
+@@ -414,7 +435,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+                 let (left, right) = (px(look.margin), px(w - look.margin));
+                 let (top, bottom) = (px(y + 1), px(y + 1 + u32::from(*thick)));
+                 let bottom = bottom.max(top + 1);
+-                fill(left, top, right, bottom, RULE);
++                fill(left, top, right, bottom, TRACK);
+                 let along = |at: u64| left + (at * u64::from(right - left) / u64::from(u16::MAX)) as u32;
+                 let mut at = 0u64;
+                 for &(len, colour) in parts {
+@@ -446,6 +467,10 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+         }
+         y += rh;
+     }
++    if look.border {
++        // The theme's pink line along the top.
++        fill(one, one, width.saturating_sub(one), (one + px(2).max(1)).min(height), ACCENT);
++    }
+     let is_zh_tw = larp_core::i18n::language() == "zh-TW";
+     for (column, top, big, text, colour) in texts {
+         let mut col = column;
+@@ -458,7 +483,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+                 col += cw;
+                 continue;
+             }
+-            if c.is_ascii() {
++            if font::has(c) {
+                 let glyph = font::glyph(c);
+                 let left = look.margin + col * CELL_W + big;
+                 // The picture's pixels for one of the glyph's.
+@@ -1007,7 +1032,9 @@ mod copy {
+                     (raster(panel, Look::menu(s)), 0)
+                 }
+                 Place::Corner | Place::Top => {
+-                    let look = Look::corner(corner_scale(height));
++                    // (The size chosen in the menu is the performance panel's alone.)
++                    let chosen = if place == Place::Corner { super::panels::scale() } else { 1.0 };
++                    let look = Look::corner(corner_scale(height) * chosen);
+                     let (w, h) = size(panel, &look);
+                     (look.px(w + 2 * CORNER_INSET) <= width && look.px(h + 2 * CORNER_INSET) <= height).then_some(())?;
+                     (raster(panel, look), look.px(CORNER_INSET))
+diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
+index 1f9cb14..274482b 100644
+--- a/crates/larp-gpu/src/overlay/font.rs
++++ b/crates/larp-gpu/src/overlay/font.rs
+@@ -110,6 +110,9 @@ pub(crate) const HEIGHT: usize = 9;
+ /// The glyph of `c` as rows of bits (bit 4 the left column), a box for
+ /// what the font does not have.
+ fn rows(c: char) -> [u8; HEIGHT] {
++    if let Some(out) = accented(c) {
++        return out;
++    }
+     let code = c as u32;
+     if !(0x20..0x7F).contains(&code) {
+         return [0x1F, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1F, 0, 0];
+@@ -127,6 +130,54 @@ fn rows(c: char) -> [u8; HEIGHT] {
+     out
+ }
+ 
++/// StivenLVDK: the letters of Portuguese, the plain letter with its mark.
++/// Lower case: the mark in the two rows above the letter. Upper case has no
++/// room above it: the plain capital (with its cedilla for `Ç`).
++fn accented(c: char) -> Option<[u8; HEIGHT]> {
++    const ACUTE: [u8; 2] = [0b00010, 0b00100];
++    const GRAVE: [u8; 2] = [0b01000, 0b00100];
++    const CIRCUMFLEX: [u8; 2] = [0b00100, 0b01010];
++    const TILDE: [u8; 2] = [0b01101, 0b10110];
++    const CEDILLA: [u8; 2] = [0b00100, 0b01100];
++    let (base, mark, cedilla) = match c {
++        'á' => ('a', Some(ACUTE), false),
++        'à' => ('a', Some(GRAVE), false),
++        'â' => ('a', Some(CIRCUMFLEX), false),
++        'ã' => ('a', Some(TILDE), false),
++        'é' => ('e', Some(ACUTE), false),
++        'ê' => ('e', Some(CIRCUMFLEX), false),
++        'í' => ('i', Some(ACUTE), false),
++        'ó' => ('o', Some(ACUTE), false),
++        'ô' => ('o', Some(CIRCUMFLEX), false),
++        'õ' => ('o', Some(TILDE), false),
++        'ú' => ('u', Some(ACUTE), false),
++        'ü' => ('u', Some([0, 0b01010]), false),
++        'ç' => ('c', None, true),
++        'Á' | 'À' | 'Â' | 'Ã' => ('A', None, false),
++        'É' | 'Ê' => ('E', None, false),
++        'Í' => ('I', None, false),
++        'Ó' | 'Ô' | 'Õ' => ('O', None, false),
++        'Ú' => ('U', None, false),
++        'Ç' => ('C', None, true),
++        _ => return None,
++    };
++    let mut out = rows(base);
++    if let Some([a, b]) = mark {
++        out[0] = a;
++        out[1] = b;
++    }
++    if cedilla {
++        out[HEIGHT - 2] = CEDILLA[0];
++        out[HEIGHT - 1] = CEDILLA[1];
++    }
++    Some(out)
++}
++
++/// Whether the font itself draws `c` (others are rasterised by the system).
++pub(super) fn has(c: char) -> bool {
++    c.is_ascii() || accented(c).is_some()
++}
++
+ /// The glyph of `c` smoothed to twice its size: `2 * HEIGHT` rows of
+ /// `2 * WIDTH` pixels, true where set.
+ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
+diff --git a/crates/larp-gpu/src/overlay/perf.rs b/crates/larp-gpu/src/overlay/perf.rs
+index fbecd2c..e588c5b 100644
+--- a/crates/larp-gpu/src/overlay/perf.rs
++++ b/crates/larp-gpu/src/overlay/perf.rs
+@@ -177,6 +177,229 @@ pub(crate) fn second(busy_percent: Option<f64>, copied_mb: f64) {
+     COPIED.store((copied_mb as f32).to_bits(), Ordering::Relaxed);
+ }
+ 
++/// CPU use over the last second or more: this process's and the whole PC's,
++/// in percent of all the PC's logical processors, and the busiest thread of
++/// this process, in percent of one processor (near 100% that thread is what
++/// holds the frame rate back). `None` until two readings a second apart.
++fn cpu_percent() -> Option<(f32, f32, f32)> {
++    use std::sync::Mutex;
++    use std::time::Instant;
++
++    /// One reading: when, this process's kernel + user time, and the PC's
++    /// idle and kernel + user time (all in 100 ns units).
++    #[derive(Clone, Copy)]
++    struct Reading {
++        at: Instant,
++        process: u64,
++        idle: u64,
++        total: u64,
++    }
++    /// The last reading, the figures of the last full second, and each
++    /// thread's kernel + user time at the last reading.
++    static LAST: Mutex<(Option<Reading>, Option<(f32, f32, f32)>, Vec<(u32, u64)>)> = Mutex::new((None, None, Vec::new()));
++
++    /// Each thread of this process: its id and kernel + user time (100 ns units).
++    /// Uses `NtQuerySystemInformation(SystemProcessInformation)` directly instead
++    /// of `CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD)` so it avoids mapping and
++    /// unmapping a kernel section (`ZwUnmapViewOfSection`) and ~100 OpenThread
++    /// syscalls every second while the F9 overlay is open.
++    #[cfg(all(windows, target_arch = "x86_64"))]
++    fn threads() -> Vec<(u32, u64)> {
++        use std::ffi::c_void;
++        use windows_sys::Win32::System::Threading::GetCurrentProcessId;
++
++        #[link(name = "ntdll", kind = "raw-dylib")]
++        unsafe extern "system" {
++            fn NtQuerySystemInformation(
++                class: u32,
++                info: *mut c_void,
++                len: u32,
++                ret_len: *mut u32,
++            ) -> i32;
++        }
++
++        const SYSTEM_PROCESS_INFORMATION: u32 = 5;
++        const STATUS_INFO_LENGTH_MISMATCH: i32 = -1073741820; // 0xC0000004
++        static BUF: Mutex<Vec<u8>> = Mutex::new(Vec::new());
++        let mut buf = BUF.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++        if buf.len() < 256 * 1024 {
++            buf.resize(256 * 1024, 0);
++        }
++        let mut ret_len = 0u32;
++        let mut ok = false;
++        for _ in 0..4 {
++            // SAFETY: querying SystemProcessInformation into a reusable buffer.
++            let st = unsafe {
++                NtQuerySystemInformation(
++                    SYSTEM_PROCESS_INFORMATION,
++                    buf.as_mut_ptr().cast(),
++                    buf.len() as u32,
++                    &mut ret_len,
++                )
++            };
++            if st >= 0 {
++                ok = true;
++                break;
++            }
++            if st == STATUS_INFO_LENGTH_MISMATCH {
++                let next_len = (ret_len as usize).max(buf.len() * 2).min(32 * 1024 * 1024);
++                buf.resize(next_len, 0);
++            } else {
++                break;
++            }
++        }
++        let mut out = Vec::new();
++        if !ok {
++            return out;
++        }
++        // SAFETY: plain process ID query.
++        let me = unsafe { GetCurrentProcessId() } as usize;
++        let mut off = 0usize;
++        while off + 0x100 <= buf.len() {
++            let next_off = u32::from_ne_bytes(buf[off..off + 4].try_into().unwrap()) as usize;
++            let num_threads = u32::from_ne_bytes(buf[off + 4..off + 8].try_into().unwrap()) as usize;
++            let pid = usize::from_ne_bytes(buf[off + 0x50..off + 0x58].try_into().unwrap());
++            if pid == me {
++                out.reserve(num_threads);
++                let threads_base = off + 0x100;
++                for i in 0..num_threads {
++                    let t_off = threads_base + i * 0x50;
++                    if t_off + 0x50 > buf.len() {
++                        break;
++                    }
++                    let kernel = i64::from_ne_bytes(buf[t_off..t_off + 8].try_into().unwrap()).max(0) as u64;
++                    let user = i64::from_ne_bytes(buf[t_off + 8..t_off + 16].try_into().unwrap()).max(0) as u64;
++                    let tid = usize::from_ne_bytes(buf[t_off + 0x30..t_off + 0x38].try_into().unwrap()) as u32;
++                    if tid != 0 {
++                        out.push((tid, kernel.saturating_add(user)));
++                    }
++                }
++                break;
++            }
++            if next_off == 0 {
++                break;
++            }
++            off = off.saturating_add(next_off);
++        }
++        out
++    }
++    #[cfg(not(all(windows, target_arch = "x86_64")))]
++    fn threads() -> Vec<(u32, u64)> {
++        Vec::new()
++    }
++
++    #[cfg(windows)]
++    fn read() -> Option<Reading> {
++        use windows_sys::Win32::Foundation::FILETIME;
++        use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes, GetSystemTimes};
++        let ticks = |f: FILETIME| (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime);
++        let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
++        let (mut created, mut exited, mut kernel, mut user) = (zero, zero, zero, zero);
++        let (mut idle, mut sys_kernel, mut sys_user) = (zero, zero, zero);
++        // SAFETY: plain queries filling the FILETIMEs given.
++        let ok = unsafe {
++            GetProcessTimes(GetCurrentProcess(), &mut created, &mut exited, &mut kernel, &mut user) != 0
++                && GetSystemTimes(&mut idle, &mut sys_kernel, &mut sys_user) != 0
++        };
++        // The PC's kernel time includes its idle time.
++        ok.then(|| Reading {
++            at: Instant::now(),
++            process: ticks(kernel) + ticks(user),
++            idle: ticks(idle),
++            total: ticks(sys_kernel) + ticks(sys_user),
++        })
++    }
++    #[cfg(not(windows))]
++    fn read() -> Option<Reading> {
++        None
++    }
++
++    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let now = read()?;
++    match last.0 {
++        Some(before) if now.at.duration_since(before.at).as_secs_f32() >= 1.0 => {
++            let total = now.total.saturating_sub(before.total);
++            let wall = now.at.duration_since(before.at).as_secs_f64() * 1e7;
++            let threads = threads();
++            if total > 0 {
++                let busy = total.saturating_sub(now.idle.saturating_sub(before.idle));
++                let process = now.process.saturating_sub(before.process);
++                let pct = |part: u64| (part as f64 * 100.0 / total as f64).clamp(0.0, 100.0) as f32;
++                let busiest = threads
++                    .iter()
++                    .filter_map(|&(id, t)| last.2.iter().find(|p| p.0 == id).map(|p| t.saturating_sub(p.1)))
++                    .max()
++                    .unwrap_or(0);
++                let one_core = (busiest as f64 * 100.0 / wall).clamp(0.0, 100.0) as f32;
++                last.1 = Some((pct(process), pct(busy), one_core));
++            }
++            last.0 = Some(now);
++            last.2 = threads;
++        }
++        Some(_) => {}
++        None => {
++            last.0 = Some(now);
++            last.2 = threads();
++        }
++    }
++    last.1
++}
++
++#[cfg(test)]
++#[test]
++fn the_busiest_thread_is_found() {
++    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
++    let seen = stop.clone();
++    let busy = std::thread::spawn(move || while !seen.load(Ordering::Relaxed) { std::hint::spin_loop() });
++    cpu_percent();
++    std::thread::sleep(std::time::Duration::from_millis(1200));
++    let read = cpu_percent();
++    stop.store(true, Ordering::Relaxed);
++    busy.join().unwrap();
++    assert!(read.expect("two readings").2 > 50.0, "{read:?}");
++}
++
++/// The figures too slow for the present's thread (a walk of the working set, and
++/// of every thread there is): made by a thread of their own, once a second while
++/// the medium panel asks for them.
++#[derive(Clone, Copy, Default)]
++struct Slow {
++    /// [`cpu_percent`].
++    cpu: Option<(f32, f32, f32)>,
++    /// The process's private memory in the PC's physical memory.
++    resident: Option<u64>,
++}
++
++/// The last [`Slow`] figures, and a new reading asked for.
++fn slow() -> Slow {
++    use std::sync::{Mutex, OnceLock};
++    static LAST: Mutex<Slow> = Mutex::new(Slow { cpu: None, resident: None });
++    static READER: OnceLock<Option<std::thread::Thread>> = OnceLock::new();
++    let reader = READER.get_or_init(|| {
++        std::thread::Builder::new()
++            .name("larp-perf-figures".into())
++            .spawn(|| {
++                loop {
++                    std::thread::park();
++                    let read = Slow { cpu: cpu_percent(), resident: Some(crate::host::private_resident()) };
++                    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = read;
++                    std::thread::sleep(std::time::Duration::from_secs(1));
++                }
++            })
++            .ok()
++            .map(|handle| handle.thread().clone())
++    });
++    if let Some(reader) = reader {
++        reader.unpark();
++    }
++    *LAST.lock().unwrap_or_else(|e| e.into_inner())
++}
++
++/// Whether the panel is in Portuguese, for the few words the catalog has no key for.
++fn portuguese() -> bool {
++    larp_core::i18n::language() == "pt-BR"
++}
++
+ pub(crate) use sampler::frame;
+ 
+ /// Frame times (ms) for the 1% low, 0.1% low, and longest frame. Both F9
+@@ -217,7 +440,8 @@ mod sampler {
+     use std::sync::{Mutex, MutexGuard};
+     use std::time::{Duration, Instant};
+ 
+-    use super::super::{Band, Panel, Row, Span, Tone};
++    use super::super::{BASE_RATE, Band, FREE, OTHER, Panel, Row, Span, Tone, UNNAMED};
++    use super::super::panels;
+     use crate::hostmem::{Place, Pool};
+     use super::{BUSY, COPIED, Ordering, PRESENTS, Size, TOGGLES, session, toggles};
+ 
+@@ -274,14 +498,9 @@ mod sampler {
+         if size == Size::Off {
+             return;
+         }
+-        if size == Size::Small {
+-            // (The small panel is painted: its record is `painted`'s.)
+-            super::super::painted::frame(PRESENTS.load(Ordering::Relaxed));
+-            return;
+-        }
+         let mut held = lock();
+         let t = TOGGLES.load(Ordering::Acquire);
+-        if Size::of(t) != Size::Medium {
++        if Size::of(t) == Size::Off {
+             return;
+         }
+         let now = Instant::now();
+@@ -364,35 +583,25 @@ mod sampler {
+         if bytes >= 1 << 30 { format!("{:.1} GB", gb(bytes)) } else { format!("{} MB", bytes >> 20) }
+     }
+ 
+-    /// A pool's colour, distinct from the others' on the panel's dark
+-    /// ground.
++    /// A pool's colour, harmonized with the VODKA launcher theme palette.
+     fn colour(pool: Pool) -> [u8; 3] {
+         match pool {
+-            Pool::Streamed => [86, 156, 255],
+-            Pool::Textures => [255, 146, 72],
+-            Pool::Copies => [96, 206, 124],
+-            Pool::FedHeap => [236, 206, 76],
+-            Pool::Geometry => [184, 124, 255],
+-            Pool::RayTracing => [255, 98, 124],
+-            Pool::Bind => [80, 214, 214],
+-            Pool::FrameGen => [244, 124, 206],
+-            Pool::Sharpen => [140, 232, 176],
+-            Pool::Upload => [168, 196, 92],
+-            Pool::ReadBack => [204, 164, 126],
+-            Pool::Diagnostics => [164, 164, 196],
+-            Pool::AliasPool => [226, 232, 120],
++            Pool::Streamed => [0xf9, 0x73, 0x16],   // Ember orange
++            Pool::Textures => [0xfb, 0xbf, 0x24],   // Warm amber
++            Pool::Copies => [0x4a, 0xde, 0x80],     // Ready green
++            Pool::FedHeap => [0x38, 0xbd, 0xf8],    // Crisp sky
++            Pool::Geometry => [0xc0, 0x84, 0xfc],   // Soft violet
++            Pool::RayTracing => [0xf8, 0x71, 0x71], // Coral red
++            Pool::Bind => [0x2d, 0xd4, 0xbf],       // Teal
++            Pool::FrameGen => [0xf4, 0x72, 0xb6],   // Rose
++            Pool::Sharpen => [0x86, 0xef, 0xac],    // Mint
++            Pool::Upload => [0xa3, 0xe6, 0x35],     // Lime
++            Pool::ReadBack => [0xd6, 0xb2, 0x8a],   // Sand
++            Pool::Diagnostics => [0xa8, 0x9f, 0x96],// Warm stone
++            Pool::AliasPool => [0xfd, 0xe0, 0x47],  // Bright gold
+         }
+     }
+ 
+-    /// The rate frame generation presents at, in the head.
+-    const GENERATED: [u8; 3] = [132, 204, 148];
+-
+-    /// The free space of the layer's heaps, what is under [`ROW_LEAST`]
+-    /// together, and the card's memory no pool names.
+-    const FREE: [u8; 3] = [112, 132, 162];
+-    const OTHER: [u8; 3] = [136, 140, 150];
+-    const UNNAMED: [u8; 3] = [84, 92, 110];
+-
+     /// A pool with less than this on the card has no row of its own.
+     const ROW_LEAST: u64 = 64 << 20;
+ 
+@@ -469,12 +678,17 @@ mod sampler {
+             let mut head = Vec::new();
+             if n > 0 {
+                 let rate = format!("{:.0}", n as f32 * 1000.0 / sum);
+-                let mut after = rate.chars().count() as u16 * 2 + 1;
+-                head.push(span(0, rate, Tone::Heading));
+-                if let Some(shown) = shown {
+-                    let shown = format!("({shown:.0})");
+-                    let width = shown.chars().count() as u16;
+-                    head.push(span(after, shown, Tone::Rgb(GENERATED)));
++                // StivenLVDK: with frame generation the rate shown is the large one and the
++                // title's own stands beside it, in brackets, as in the VODKA core.
++                let (big, beside) = match shown {
++                    Some(shown) => (format!("{shown:.0}"), Some(format!("({rate})"))),
++                    None => (rate, None),
++                };
++                let mut after = big.chars().count() as u16 * 2 + 1;
++                head.push(span(0, big, Tone::Heading));
++                if let Some(beside) = beside {
++                    let width = beside.chars().count() as u16;
++                    head.push(span(after, beside, Tone::Rgb(BASE_RATE)));
+                     after += width + 1;
+                 }
+                 head.push(span(after, "fps", Tone::Dim));
+@@ -484,6 +698,14 @@ mod sampler {
+                 head.push(span(3, "fps", Tone::Dim));
+             }
+             let mut rows = vec![Row { band: Band::Head, spans: head }];
++            if super::size() == Size::Small {
++                if panels::shows(panels::Part::SmallDetail) {
++                    let low = super::frame_lows(self.minute.iter().copied());
++                    let (text, tone) = low.map_or(("-".to_owned(), Tone::Dim), |[one, _, _]| (rate_and_time(one), Tone::Value));
++                    rows.push(line(larp_core::i18n::text("perf.1pct_low"), text, tone));
++                }
++                return Panel { columns: COLUMNS, rows };
++            }
+             // The frames' times, a bar each, the top of the graph the
+             // longest (at least 33.3 ms, a frame at 30 fps); one more than
+             // half again as long as the median is a hitch.
+@@ -526,20 +748,28 @@ mod sampler {
+                 };
+                 rows.push(line(
+                     "GPU",
+-                    format!("{busy}  {copied:.0} MB/frame"),
++                    format!("{busy}  {copied:.0} {}", if super::portuguese() { "MB/quadro" } else { "MB/frame" }),
+                     Tone::Value,
+                 ));
+             }
+-            // Memory: the process's committed private memory, labelled
+-            // Commit, not RAM: it counts pages committed whether in the PC's
+-            // physical memory or not, so it reads above the resident figure
+-            // (`crate::host::private_bytes`: one counter, no walk of the
+-            // working set on the present thread); the card's own memory in
++            // The processors: this process's share of all of them and the
++            // whole PC's, then its busiest thread, as in the VODKA core
++            // (read by a thread of their own: [`super::slow`]).
++            let slow = super::slow();
++            if let Some((own, pc, busiest)) = slow.cpu {
++                let over = |v: f32| if v >= 90.0 { Tone::Fixed } else { Tone::Value };
++                rows.push(line("CPU", format!("{own:.0}%  PC {pc:.0}%"), over(pc)));
++                let label = if super::portuguese() { "thread mais ocupada" } else { "busiest thread" };
++                rows.push(line(label, format!("{busiest:.0}%"), over(busiest)));
++            }
++            // Memory: the process's private memory in the PC's physical
++            // memory (read by the same thread); the card's own memory in
+             // use, the target the layer aims to stay under
+             // (`crate::cardmem`) and the budget, then that memory by the
+             // layer's pools ([`memory`]); and the PC's memory shared with
+             // the card once it is used.
+-            rows.push(line("Commit", format!("{:.1} GB", gb(crate::host::private_bytes())), Tone::Value));
++            let resident = slow.resident.map_or_else(|| "-".to_owned(), |bytes| format!("{:.1} GB", gb(bytes)));
++            rows.push(line("RAM", resident, Tone::Value));
+             if let Some(g) = crate::host::host().and_then(|h| h.video_memory_groups()) {
+                 let over = |group: [u64; 4]| if group[1] > group[0] { Tone::Fixed } else { Tone::Value };
+                 let target = crate::cardmem::figures().map_or(g[0][0], |f| f.target());
+@@ -569,4 +799,47 @@ mod sampler {
+             Panel { columns: COLUMNS, rows }
+         }
+     }
++
++    /// The panels as drawn, written where `LARP_PANEL_PICTURES` says (nothing without it).
++    #[cfg(test)]
++    #[test]
++    fn pictures() {
++        let Some(dir) = std::env::var_os("LARP_PANEL_PICTURES") else { return };
++        larp_core::i18n::set_language(Some("pt-BR"));
++        let now = Instant::now();
++        let times: VecDeque<f32> = (0..3000).map(|i| if i % 97 == 0 { 34.0 } else { 17.0 + (i * 37 % 29) as f32 / 10.0 }).collect();
++        let sampler = Sampler {
++            session: 0,
++            last: now,
++            times: times.iter().copied().take(120).collect(),
++            minute_ms: times.iter().sum(),
++            minute: times,
++            refreshed: Some(now),
++            presents: VecDeque::new(),
++            columns: COLUMNS,
++        };
++        super::set_size(Size::Medium);
++        super::slow();
++        std::thread::sleep(Duration::from_millis(1300));
++        super::slow();
++        std::thread::sleep(Duration::from_millis(1300));
++        let mut full = sampler.panel();
++        // With frame generation on, as the head is made then.
++        full.rows[0].spans = vec![
++            span(0, "216", Tone::Heading),
++            span(7, "(54)", Tone::Rgb(BASE_RATE)),
++            span(12, "fps", Tone::Dim),
++            right("18.5 ms", Tone::Value),
++        ];
++        full.rows.push(line("VRAM", "7.9 / 9.0 / 11.0 GB", Tone::Value));
++        memory(&mut full.rows, 11 << 30, 8 << 30);
++        super::set_size(Size::Small);
++        let simple = sampler.panel();
++        for (name, panel) in [("full", full), ("simple", simple), ("compile", crate::pipeline::progress_panel_for_test())] {
++            let picture = super::super::raster(&panel.fit(COLUMNS), super::super::Look::corner(1.5));
++            let mut out = format!("P6 {} {} 255\n", picture.width, picture.height).into_bytes();
++            out.extend(picture.pixels.iter().flatten());
++            std::fs::write(std::path::Path::new(&dir).join(format!("{name}.ppm")), out).expect("written");
++        }
++    }
+ }
+diff --git a/crates/larp-gpu/src/pipeline.rs b/crates/larp-gpu/src/pipeline.rs
+index 05cb7e9..c2e9aba 100644
+--- a/crates/larp-gpu/src/pipeline.rs
++++ b/crates/larp-gpu/src/pipeline.rs
+@@ -986,6 +986,8 @@ pub fn stacks_at_stall(dump: fn()) {
+ }
+ 
+ pub use make::configure_graphics_pipeline_residency;
++#[cfg(test)]
++pub(crate) use make::progress_panel_for_test;
+ 
+ /// Keeps compiled host pipelines, and the list of the pipelines the title
+ /// creates, in `dir` (a folder of the cache) across runs.
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+index c394cc5..75ab0f6 100644
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -2095,12 +2095,17 @@ fn progress_panel(made: u64, of: u64, loading_cache: bool) -> crate::overlay::Pa
+                     Span { column: COLUMNS.saturating_sub(count_w), text: count, tone: Tone::Value },
+                 ],
+             },
+-            Row { band: Band::Meter { parts: vec![(filled, [120, 170, 255])], mark: None, thick: 4 }, spans: Vec::new() },
++            Row { band: Band::Meter { parts: vec![(filled, crate::overlay::ACCENT)], mark: None, thick: 4 }, spans: Vec::new() },
+         ],
+     }
+     .fit(COLUMNS)
+ }
+ 
++#[cfg(test)]
++pub(crate) fn progress_panel_for_test() -> crate::overlay::Panel {
++    progress_panel(1234, 4567, false)
++}
++
+ /// Title pipelines created (with shaders): graphics and mesh, compute.
+ static CREATED: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+ 
+diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
+index 6e48dec..b79ab0c 100644
+--- a/crates/larp-hle/src/modules/gameinput.rs
++++ b/crates/larp-hle/src/modules/gameinput.rs
+@@ -289,9 +289,21 @@ fn note_input(input: LastInput) {
+     LAST_INPUT.store(input.code(), Ordering::Relaxed);
+ }
+ 
++/// StivenLVDK: the pad in each host slot: 0 none, 1 XInput, 2 PlayStation.
++static PAD_CONNECTED: [std::sync::atomic::AtomicU8; PADS] = [const { std::sync::atomic::AtomicU8::new(0) }; PADS];
++
+ /// The kind of device the player used last; `None` until any is used.
++/// StivenLVDK: a connected pad goes first (its buttons in the title's prompts
++/// and in F10 even if the mouse or a key moves), as in the VODKA core; without
++/// one, the last device used.
+ pub fn last_input() -> Option<LastInput> {
+-    LastInput::from_code(LAST_INPUT.load(Ordering::Relaxed))
++    let last = LastInput::from_code(LAST_INPUT.load(Ordering::Relaxed));
++    match PAD_CONNECTED.iter().map(|p| p.load(Ordering::Relaxed)).max() {
++        Some(2) => Some(LastInput::PlayStationPad),
++        Some(1) if last == Some(LastInput::PlayStationPad) => last,
++        Some(1) => Some(LastInput::Pad),
++        _ => last,
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -1066,6 +1078,8 @@ impl Hub {
+         #[cfg(feature = "diagnostics")]
+         let keys = record_keys(keys);
+         let keys = perf_key(keys);
++        #[cfg(windows)]
++        mouse::hide_cursor_for_pad();
+         // Neutralise mapped mouse buttons as well as host keys/pads while
+         // the settings overlay or pipeline prewarm owns input.
+         let blocked = menu_input(&pads, &keys) || larp_gpu::pipeline::holding_input();
+@@ -1929,6 +1943,7 @@ mod host {
+                         | (u32::from(state.Gamepad.bRightTrigger >= TRIGGER_DOWN) << 17);
+                     let pad = convert(&state.Gamepad);
+                     self.packets.read(slot, state.dwPacketNumber, down, &pad);
++                    PAD_CONNECTED[slot].store(1, Ordering::Relaxed);
+                     return Some(pad);
+                 }
+                 CONNECTED[slot].store(false, Ordering::Relaxed);
+@@ -1944,8 +1959,10 @@ mod host {
+                 if ps_pad.pressed() {
+                     note_input(LastInput::PlayStationPad);
+                 }
++                PAD_CONNECTED[slot].store(2, Ordering::Relaxed);
+                 return Some(ps_pad);
+             }
++            PAD_CONNECTED[slot].store(0, Ordering::Relaxed);
+             ps_slot(slot, u64::MAX);
+             None
+         }
+@@ -1996,6 +2013,10 @@ mod host {
+         // Left/right modifier keys only, as devices report them; no mouse buttons (below 0x08).
+         let held = (0x08..=0xFE_u8)
+             .filter(|vk| !(0x10..=0x12).contains(vk))
++            // StivenLVDK: not the keys Windows makes of a pad (VK_GAMEPAD_*): the pad is
++            // read for itself, and a stick a little off its centre held one of them down,
++            // so the title never got its input back after F10 closed.
++            .filter(|vk| !(0xC3..=0xDA).contains(vk))
+             // SAFETY: plain queries.
+             .filter(|&vk| unsafe { GetAsyncKeyState(i32::from(vk)) } < 0);
+         key_states(held)
+diff --git a/crates/larp-hle/src/modules/gameinput/mouse.rs b/crates/larp-hle/src/modules/gameinput/mouse.rs
+index 1f00a7d..d918bb4 100644
+--- a/crates/larp-hle/src/modules/gameinput/mouse.rs
++++ b/crates/larp-hle/src/modules/gameinput/mouse.rs
+@@ -2638,6 +2638,40 @@ fn should_hide_pad_cursor(message: u32, lparam: isize, foreground: bool) -> bool
+     message == wm::WM_SETCURSOR && foreground && (lparam as u16) == wm::HTCLIENT as u16
+ }
+ 
++/// StivenLVDK: the player has a pad (a connected one goes first,
++/// [`super::last_input`]): the system's cursor is hidden over the game while F10
++/// is closed, as in the VODKA core. F6 and a click still take the mouse.
++#[cfg(windows)]
++fn pad_hides_cursor() -> bool {
++    matches!(super::last_input(), Some(super::LastInput::Pad | super::LastInput::PlayStationPad))
++        && !crate::settings::is_open()
++}
++
++/// The cursor goes only at a `WM_SETCURSOR`, which comes when the mouse moves:
++/// when it is to be hidden from now on, it is put where it already is, so that
++/// one comes at once.
++#[cfg(windows)]
++pub(super) fn hide_cursor_for_pad() {
++    use windows_sys::Win32::UI::WindowsAndMessaging as wm;
++    static HIDDEN: AtomicBool = AtomicBool::new(false);
++    let mut pid = 0;
++    // SAFETY: plain queries; a null window gives process 0.
++    let ours = unsafe {
++        wm::GetWindowThreadProcessId(wm::GetForegroundWindow(), &mut pid);
++        pid == std::process::id()
++    };
++    let hide = ours && !is_captured() && pad_hides_cursor();
++    if HIDDEN.swap(hide, Ordering::Relaxed) != hide && hide {
++        let mut at = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
++        // SAFETY: plain Win32 calls; the cursor is put back where it is.
++        unsafe {
++            if wm::GetCursorPos(&mut at) != 0 {
++                wm::SetCursorPos(at.x, at.y);
++            }
++        }
++    }
++}
++
+ #[cfg(windows)]
+ pub fn handle_window_message(
+     hwnd: windows_sys::Win32::Foundation::HWND,
+@@ -2668,6 +2702,15 @@ pub fn handle_window_message(
+         }
+         return false;
+     }
++    if message == wm::WM_SETCURSOR && pad_hides_cursor() {
++        // SAFETY: plain Win32 calls on the window's thread.
++        let foreground = !hwnd.is_null() && unsafe { wm::GetForegroundWindow() == hwnd };
++        if should_hide_pad_cursor(message, lparam, foreground) {
++            // SAFETY: as above.
++            unsafe { wm::SetCursor(std::ptr::null_mut()) };
++            return true;
++        }
++    }
+     if target != 0
+         && !matches!(message, wm::WM_INPUT | wm::WM_DESTROY | wm::WM_NCDESTROY)
+         && raw_input_hwnd() == 0
+diff --git a/crates/larp-hle/src/settings/look.rs b/crates/larp-hle/src/settings/look.rs
+index 607d189..57101ab 100644
+--- a/crates/larp-hle/src/settings/look.rs
++++ b/crates/larp-hle/src/settings/look.rs
+@@ -108,7 +108,7 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
+             ("look.section.indicators", &["+advisor"]),
+             (
+                 "look.section.panels",
+-                &["+panel_shown", "+perf_overlay", "+panel_corner", "+panel_scale", "+panel_opacity", "+panel_color"],
++                &["+panel_shown", "+perf_overlay", "+panel_corner", "+panel_scale"],
+             ),
+             ("look.section.panel_small", &["+panel_small_detail"]),
+         ],
+@@ -945,7 +945,12 @@ fn view(s: &mut State) -> View {
+         choosing: s.menu.look.choosing,
+         notes,
+         foot_note,
+-        pad: s.menu.look.pad,
++        // StivenLVDK: the pad's buttons at the foot while a pad is connected or was used last.
++        pad: s.menu.look.pad
++            || matches!(
++                crate::modules::gameinput::last_input(),
++                Some(crate::modules::gameinput::LastInput::Pad | crate::modules::gameinput::LastInput::PlayStationPad)
++            ),
+         ask_reset: s.menu.look.ask_reset,
+         see: menu::see(s),
+         text: text_size(s).2,
+@@ -1510,6 +1515,7 @@ fn foot_button(c: &mut Canvas, geo: Geo, right: f32, mid: f32, word: &str, key:
+             c,
+             match key {
+                 'A' => "ENTER",
++                'X' if larp_core::i18n::language() == "pt-BR" => "ESPAÇO",
+                 'X' => "SPACE",
+                 'Y' => "F",
+                 _ => "ESC",
+diff --git a/locales/pt-BR.json b/locales/pt-BR.json
+index 97f225a..149ffa8 100644
+--- a/locales/pt-BR.json
++++ b/locales/pt-BR.json
+@@ -32,9 +32,9 @@
+         "look.corner.top_left": "Superior esquerdo",
+         "look.corner.top_right": "Superior direito",
+         "look.default.layer": "Padrão: o valor que a camada escolhe (entre parênteses).",
+-        "look.default.layer_name": "Padrão (Larp)",
++        "look.default.layer_name": "Padrão (StivenLVDK)",
+         "look.default.title": "Padrão: o valor que o jogo usa por conta própria.",
+-        "look.default.title_name": "Padrão (Jogo)",
++        "look.default.title_name": "Padrão (jogo)",
+         "look.display.borderless": "Tela cheia",
+         "look.display.windowed": "Janela",
+         "look.fg_backend.larp": "larp (ritmo próprio)",
+@@ -66,8 +66,8 @@
+         "look.menu_style.new": "novo",
+         "look.options": "Opções",
+         "look.pending_restart": "Algumas mudanças valem quando o jogo reiniciar.",
+-        "look.perf.medium": "Médio",
+-        "look.perf.small": "Pequeno",
++        "look.perf.medium": "Completo",
++        "look.perf.small": "Simples",
+         "look.preset.performance.applied": "Perfil de desempenho aplicado. Selecione Restaurar valores anteriores para desfazer.",
+         "look.preset.performance.fixed": "Perfil não aplicado: essas opções estão fixadas por variáveis de ambiente.",
+         "look.preset.performance.no_backup": "Não há configurações gráficas salvas para restaurar.",
+@@ -104,7 +104,7 @@
+         "look.section.other": "Outros",
+         "look.section.output": "Saída",
+         "look.section.pad": "Controle",
+-        "look.section.panel_small": "Painel pequeno",
++        "look.section.panel_small": "Painel simples",
+         "look.section.panels": "Painéis de desempenho",
+         "look.section.untested": "Não testadas: lidas pelo jogo, o efeito aqui é desconhecido",
+         "look.section.upscaler": "Upscaler",
+@@ -149,17 +149,17 @@
+         "look.start.mfg_unlocker.label": "MFG Unlocker",
+         "look.start.panel_color.about": "A cor do fundo atrás dos painéis. Aplicado na hora.",
+         "look.start.panel_color.label": "Cor do painel",
+-        "look.start.panel_corner.about": "O canto onde ficam os painéis pequeno e médio. Aplicado na hora.",
++        "look.start.panel_corner.about": "O canto onde fica o painel de desempenho. Aplicado na hora.",
+         "look.start.panel_corner.label": "Canto do painel",
+         "look.start.panel_opacity.about": "O quão opaco é o fundo atrás dos painéis médio e grande. Aplicado na hora.",
+         "look.start.panel_opacity.label": "Fundo do painel",
+-        "look.start.panel_scale.about": "O tamanho dos painéis e do seu texto. O painel médio a 100 % ocupa toda a altura possível; menos o deixa menor. Aplicado na hora.",
++        "look.start.panel_scale.about": "O tamanho do painel de desempenho e do seu texto. Aplicado na hora.",
+         "look.start.panel_scale.label": "Tamanho dos painéis",
+-        "look.start.panel_shown.about": "O painel de desempenho mostrado agora: desligado, pequeno, médio ou grande. F9 também o muda.",
++        "look.start.panel_shown.about": "O painel de desempenho mostrado agora: desligado, simples ou completo. F9 também o muda.",
+         "look.start.panel_shown.label": "Painel exibido",
+-        "look.start.panel_small_detail.about": "O tempo de quadro e o 1% mínimo após a taxa de quadros (painel pequeno). Aplicado na hora.",
+-        "look.start.panel_small_detail.label": "Tempo de quadro e 1% mínimo",
+-        "look.start.perf_overlay.about": "O tamanho do painel de desempenho desde o início. F9 alterna entre pequeno, médio, grande e desligado durante o jogo.",
++        "look.start.panel_small_detail.about": "A linha do 1% mínimo no painel simples. Aplicado na hora.",
++        "look.start.panel_small_detail.label": "1% mínimo no painel simples",
++        "look.start.perf_overlay.about": "O tamanho do painel de desempenho desde o início. F9 alterna entre simples, completo e desligado durante o jogo.",
+         "look.start.perf_overlay.label": "Painel de desempenho ao iniciar (F9)",
+         "look.start.prompts.about": "Quais botões o jogo mostra: conforme o controle conectado (automático), Xbox, PlayStation ou teclas do teclado.",
+         "look.start.prompts.label": "Ícones de botões",
+@@ -189,11 +189,11 @@
+         "look.text.medium": "Médio",
+         "look.text.small": "Pequeno",
+         "look.text.xlarge": "Muito grande",
+-        "look.title": "CONFIGURAÇÕES DO LARPCITY",
++        "look.title": "CONFIGURAÇÕES DO STIVENLVDK",
+         "menu.choice.1_level_down": "1 nível abaixo",
+         "menu.choice.2_levels_down": "2 níveis abaixo",
+         "menu.choice.auto": "automático",
+-        "menu.choice.balanced": "balanceado",
++        "menu.choice.balanced": "equilibrado",
+         "menu.choice.boost": "boost",
+         "menu.choice.custom": "personalizado",
+         "menu.choice.full": "completo",
+@@ -201,8 +201,8 @@
+         "menu.choice.low": "baixo",
+         "menu.choice.medium": "médio",
+         "menu.choice.native": "nativo",
+-        "menu.choice.off": "desativado",
+-        "menu.choice.on": "ativado",
++        "menu.choice.off": "desligado",
++        "menu.choice.on": "ligado",
+         "menu.choice.performance": "desempenho",
+         "menu.choice.quality": "qualidade",
+         "menu.choice.special": "especial",
+@@ -225,23 +225,23 @@
+         "menu.status.this_run": "Nesta execução: {0}.",
+         "menu.title": "Configurações",
+         "menu.value.default": "padrão",
+-        "menu.value.title": "jogo",
++        "menu.value.title": "do jogo",
+         "menu.when.env": "ambiente",
+         "menu.when.now": "agora",
+         "menu.when.reset": "agora(reinicia)",
+         "menu.when.start": "próx. início",
+         "overlay.compiling_pipelines": "Compilando pipelines",
+         "overlay.loading_pipelines": "Carregando cache de pipelines",
+-        "perf.01pct_low": "0,1% low",
+-        "perf.1pct_low": "1% low",
++        "perf.01pct_low": "0,1% mín",
++        "perf.1pct_low": "1% mín",
+         "perf.compiling": "compilando",
+-        "perf.compiling_detail": "{0} agora, {1} na fila",
+-        "perf.heaps_free": "espaço livre dos heaps",
+-        "perf.longest": "mais longo",
++        "perf.compiling_detail": "{0} agora, {1} fila",
++        "perf.heaps_free": "livre nos heaps",
++        "perf.longest": "pior",
+         "perf.pipelines": "pipelines",
+-        "perf.shared": "compartilhado",
++        "perf.shared": "compartilhada",
+         "perf.smaller_pools": "os menores",
+-        "perf.unnamed_vram": "não nomeada por nenhum pool",
++        "perf.unnamed_vram": "sem pool",
+         "pool.alias_pool": "pool alias compart.",
+         "pool.bind": "bind scratch/tabelas",
+         "pool.copies": "cópias de memória",
+@@ -294,33 +294,33 @@
+         "recommend.why.tex_1": "One level down takes about three quarters off the nearest textures' memory, so an 8 GB card does not fill over a long session.",
+         "recommend.why.tex_2": "A card with 6 GB or less fills quickly: two levels down keeps the textures in its memory.",
+         "setting.alpha_transmission.about": "Qualidade da luz através de superfícies finas (folhas, tecido).",
+-        "setting.alpha_transmission.label": "Luz em superfícies finas",
++        "setting.alpha_transmission.label": "Luz por superfícies finas",
+         "setting.antilag2.about": "Inicia a lógica de cada quadro o mais tarde possível para reduzir a latência de entrada. Desliga sozinho enquanto a geração de quadros roda (AMD).",
+         "setting.antilag2.label": "AMD Anti-Lag 2",
+         "setting.async_compute_enabled.about": "Permite que o jogo execute trabalho na fila de computação assíncrona.",
+         "setting.async_compute_enabled.label": "Computação assíncrona",
+         "setting.bvh_quality.about": "Qualidade das estruturas de ray tracing.",
+-        "setting.bvh_quality.label": "Qualidade de estruturas RT",
++        "setting.bvh_quality.label": "Qualidade da estrutura RT",
+         "setting.damage_models_enabled.about": "Modelos de dano de veículos e objetos.",
+         "setting.damage_models_enabled.label": "Modelos de dano",
+         "setting.decal_quality.about": "Qualidade dos decalques.",
+-        "setting.decal_quality.label": "Qualidade de decalques",
++        "setting.decal_quality.label": "Qualidade dos decalques",
+         "setting.decoration_texture_shift.about": "Resolução das texturas de decoração, como redução em potência de dois.",
+         "setting.decoration_texture_shift.label": "Redução textura decorativa",
+         "setting.deepsurface_quality.about": "Qualidade de superfícies profundas (neve, lama, areia que se deforma).",
+-        "setting.deepsurface_quality.label": "Qualidade superfície profunda",
++        "setting.deepsurface_quality.label": "Qualidade superfície funda",
+         "setting.desired_fps.about": "Uma taxa de quadros que o jogo mantém junto ao limite; não foi encontrado nenhum código que leia esse valor.",
+-        "setting.desired_fps.label": "Taxa de quadros desejada",
++        "setting.desired_fps.label": "FPS desejado",
+         "setting.directional_screen_space_shadow_quality.about": "Qualidade das sombras do sol em espaço de tela.",
+         "setting.directional_screen_space_shadow_quality.label": "Sombras do sol em tela",
+         "setting.directional_shadow_quality.about": "Qualidade das sombras do sol.",
+-        "setting.directional_shadow_quality.label": "Qualidade de sombra do sol",
++        "setting.directional_shadow_quality.label": "Qualidade da sombra do sol",
+         "setting.exposure.about": "Deslocamento de brilho em tempo real em EV para a imagem final (-2,0 a +2,0 EV). Funciona imediatamente sem reiniciar.",
+         "setting.exposure.label": "Exposição (EV)",
+         "setting.film_grain.about": "Experimental: o ruído que o jogo sobrepõe à imagem. Desligado o remove. Ainda não confirmado no jogo. Apenas versão 1.0.2.1 do jogo.",
+         "setting.film_grain.label": "Granulação de filme",
+         "setting.first_person.about": "A visão dos olhos do personagem, a pé e dirigindo (o jogo tem essa vista, mas nenhum controle a alcança). F7 também alterna. Somente na build 1.0.2.1.",
+-        "setting.first_person.label": "Visão em primeira pessoa",
++        "setting.first_person.label": "Primeira pessoa",
+         "setting.fov_first_on_foot.about": "Largura da visão em primeira pessoa a pé, em graus horizontais em 16:9. O padrão é o do jogo. Somente versão 1.0.2.1. O número é exato na visão normal do jogo; onde a câmera dele é mais aberta ou mais fechada, o resultado também é.",
+         "setting.fov_first_on_foot.label": "FOV: primeira pessoa, a pé",
+         "setting.fov_first_vehicle.about": "Largura da visão em primeira pessoa no veículo, em graus horizontais em 16:9. O padrão é o do jogo. Somente versão 1.0.2.1. O número é exato na visão normal do jogo; onde a câmera dele é mais aberta ou mais fechada, o resultado também é.",
+@@ -334,23 +334,23 @@
+         "setting.frame_generator.about": "O que gera os quadros entre os quadros do jogo: geração de quadros NVIDIA DLSS ou AMD FSR. Ambas funcionam com qualquer upscaler.",
+         "setting.frame_generator.label": "Gerador de quadros",
+         "setting.frame_rate.about": "Quadros por segundo que o jogo pretende atingir: o intervalo de quadros solicitado e o menor incremento do relógio do jogo.",
+-        "setting.frame_rate.label": "Limite de taxa de quadros",
++        "setting.frame_rate.label": "Limite de FPS",
+         "setting.fur_display_quality.about": "Qualidade da pelagem.",
+-        "setting.fur_display_quality.label": "Qualidade de pelagem",
++        "setting.fur_display_quality.label": "Qualidade do pelo",
+         "setting.gamma.about": "O gama da imagem, 2,4 no padrão 15 do jogo (gama x 0,0533 + 1,6).",
+         "setting.gamma.label": "Gama",
+         "setting.global_illumination_quality.about": "Qualidade da iluminação global.",
+-        "setting.global_illumination_quality.label": "Qualidade da iluminação global",
++        "setting.global_illumination_quality.label": "Qualidade da ilum. global",
+         "setting.graphics_quality_preset.about": "O número da predefinição gráfica do jogo; não foi encontrado nenhum código que leia esse valor.",
+-        "setting.graphics_quality_preset.label": "Predefinição gráfica",
++        "setting.graphics_quality_preset.label": "Preset gráfico",
+         "setting.grass_lod.about": "Escala de distância do detalhe da grama.",
+-        "setting.grass_lod.label": "Distância de detalhe da grama",
++        "setting.grass_lod.label": "Distância do detalhe grama",
+         "setting.hair_gpu_memory_budget.about": "Orçamento de memória de cabelo na placa.",
+-        "setting.hair_gpu_memory_budget.label": "Orçamento de memória de cabelo",
++        "setting.hair_gpu_memory_budget.label": "Memória para cabelo",
+         "setting.hair_simulation_quality.about": "Qualidade da simulação de cabelo.",
+-        "setting.hair_simulation_quality.label": "Qualidade de cabelo simulado",
++        "setting.hair_simulation_quality.label": "Simulação do cabelo",
+         "setting.hdr.about": "A imagem em HDR10 em uma tela que o Windows mantém no modo HDR; o jogo então gera sua própria imagem HDR. Desligado é a imagem SDR.",
+-        "setting.hdr.label": "Saída HDR10",
++        "setting.hdr.label": "HDR10",
+         "setting.hdr_paper_white.about": "O brilho das partes SDR (o HUD e os menus) em uma saída HDR10. Funciona na hora, sem reiniciar.",
+         "setting.hdr_paper_white.label": "Branco de papel HDR (nits)",
+         "setting.hdr_peak_nits.about": "O brilho de pico da tela como é informado ao jogo, que o mapeamento de tons HDR dele usa como alvo. O padrão é o que a tela informa.",
+@@ -360,88 +360,88 @@
+         "setting.hud_scale.about": "Tamanho experimental do radar, ancorado no canto inferior esquerdo.",
+         "setting.hud_scale.label": "Escala do HUD",
+         "setting.imposter_quality.about": "Qualidade dos impostores (substitutos planos para objetos distantes).",
+-        "setting.imposter_quality.label": "Qualidade de impostores",
++        "setting.imposter_quality.label": "Qualidade dos impostores",
+         "setting.language.about": "Idioma de exibição do menu, da sobreposição de desempenho e do advisor. Entra em vigor imediatamente.",
+         "setting.language.label": "Idioma",
+         "setting.lens_flares.about": "Experimental: os reflexos que luzes fortes e o sol deixam na lente. Desligado os remove. Ainda não confirmado no jogo. Apenas versão 1.0.2.1 do jogo.",
+         "setting.lens_flares.label": "Reflexos de lente",
+         "setting.lens_flares_screen_res_div_exponent.about": "Resolução dos reflexos de lente, reduzida em potência de dois em relação à tela.",
+-        "setting.lens_flares_screen_res_div_exponent.label": "Resol. de reflexos de lente",
++        "setting.lens_flares_screen_res_div_exponent.label": "Resolução do lens flare",
+         "setting.lighting_quality.about": "Qualidade da iluminação.",
+         "setting.lighting_quality.label": "Qualidade da iluminação",
+         "setting.local_shadow_quality.about": "Qualidade das sombras de luzes locais.",
+-        "setting.local_shadow_quality.label": "Qualidade de sombra local",
++        "setting.local_shadow_quality.label": "Qualidade das sombras locais",
+         "setting.map_msaa.about": "Multiamostragem do mapa.",
+-        "setting.map_msaa.label": "Multiamostragem do mapa",
++        "setting.map_msaa.label": "Antisserrilhado do mapa",
+         "setting.mirror_quality.about": "Qualidade dos reflexos de espelhos.",
+-        "setting.mirror_quality.label": "Qualidade de espelhos",
++        "setting.mirror_quality.label": "Qualidade dos espelhos",
+         "setting.motion_blur.about": "O desfoque de movimento do jogo.",
+         "setting.motion_blur.label": "Desfoque de movimento",
+         "setting.motion_blur_limit.about": "Comprimento máximo do desfoque de movimento (o padrão do jogo é 16).",
+-        "setting.motion_blur_limit.label": "Limite do desfoque de movimento",
++        "setting.motion_blur_limit.label": "Limite do desfoque",
+         "setting.motion_blur_scale.about": "Intensidade do desfoque de movimento, um fator sobre o comprimento dele (o padrão do jogo é 1).",
+-        "setting.motion_blur_scale.label": "Escala do desfoque de movimento",
++        "setting.motion_blur_scale.label": "Força do desfoque",
+         "setting.nvapi_cvv.about": "VRAM visível pela CPU via NVIDIA NVAPI (opcional) para GPUs NVIDIA com Resizable BAR / BAR1 expandido (> 256 MiB) quando o D3D12 GPU_UPLOAD não está disponível (ex.: RTX 20 Turing ou RTX 30/40/50 no Windows 10 / pré-24H2). Desativado por padrão; aplicado na próxima inicialização.",
+         "setting.nvapi_cvv.label": "NVAPI CPU-Visible VRAM (CVV)",
+         "setting.object_detail_distance.about": "Escala de distância do detalhe de objetos.",
+         "setting.object_detail_distance.label": "Distância de detalhe de objetos",
+         "setting.particle_quality.about": "Qualidade das partículas.",
+-        "setting.particle_quality.label": "Qualidade de partículas",
++        "setting.particle_quality.label": "Qualidade das partículas",
+         "setting.people_props_texture_limit.about": "Qualidade máxima de textura de adereços de pedestres.",
+         "setting.people_props_texture_limit.label": "Limite textura props pedestres",
+         "setting.people_texture_limit.about": "Qualidade máxima de textura de pedestres.",
+         "setting.people_texture_limit.label": "Limite de textura de pedestres",
+         "setting.pom_quality.about": "Qualidade do mapeamento de oclusão por paralaxe.",
+-        "setting.pom_quality.label": "Qualidade oclusão paralaxe",
++        "setting.pom_quality.label": "Qualidade do parallax",
+         "setting.reflection_quality.about": "Qualidade dos reflexos.",
+-        "setting.reflection_quality.label": "Qualidade de reflexos",
++        "setting.reflection_quality.label": "Qualidade dos reflexos",
+         "setting.reflex.about": "Inicia a lógica de cada quadro o mais tarde possível para reduzir a latência de entrada. O Boost mantém o clock máximo (NVIDIA).",
+         "setting.reflex.label": "NVIDIA Reflex",
+         "setting.resolution.about": "Tamanho de saída do jogo: janela, back buffers e alvos dimensionados a partir dela.",
+         "setting.resolution.label": "Resolução",
+         "setting.rt_directional_shadows.about": "Sombras do sol por ray tracing.",
+-        "setting.rt_directional_shadows.label": "Sombras do sol por ray tracing",
++        "setting.rt_directional_shadows.label": "Sombras RT do sol",
+         "setting.rt_dynamic_shadows.about": "Sombras de objetos em movimento por ray tracing.",
+-        "setting.rt_dynamic_shadows.label": "Sombras móveis por RT",
++        "setting.rt_dynamic_shadows.label": "Sombras RT em movimento",
+         "setting.rt_local_shadows.about": "Sombras de luzes locais por ray tracing.",
+-        "setting.rt_local_shadows.label": "Sombras locais por ray tracing",
++        "setting.rt_local_shadows.label": "Sombras RT locais",
+         "setting.rt_lod_light_shadows.about": "Sombras de luzes distantes por ray tracing.",
+-        "setting.rt_lod_light_shadows.label": "Sombras de luzes distantes RT",
++        "setting.rt_lod_light_shadows.label": "Sombras RT luzes distantes",
+         "setting.scaling_mode.about": "O tamanho de renderização próprio do jogo como parte do tamanho de saída; a imagem é depois ampliada até a saída. Menor é mais rápido e mais suave. Com DLSS ou FSR ativado, o modo do upscaler define o tamanho no lugar dela.",
+-        "setting.scaling_mode.label": "Escala de renderização",
++        "setting.scaling_mode.label": "Escala de render (do jogo)",
+         "setting.shadow_alpha_shadow_quality.about": "Qualidade das sombras de superfícies translúcidas.",
+-        "setting.shadow_alpha_shadow_quality.label": "Qualidade sombras translúcidas",
++        "setting.shadow_alpha_shadow_quality.label": "Sombras transparentes",
+         "setting.shadow_alpha_tinted_shadows.about": "Sombras coloridas de superfícies translúcidas.",
+-        "setting.shadow_alpha_tinted_shadows.label": "Sombras translúcidas coloridas",
++        "setting.shadow_alpha_tinted_shadows.label": "Sombras coloridas",
+         "setting.shadow_grass_shadows.about": "Qualidade das sombras da grama.",
+         "setting.shadow_grass_shadows.label": "Sombras da grama",
+         "setting.shadow_long_shadows.about": "Sombras longas.",
+         "setting.shadow_long_shadows.label": "Sombras longas",
+         "setting.shadow_particle_shadows.about": "Sombras de partículas.",
+-        "setting.shadow_particle_shadows.label": "Sombras de partículas",
++        "setting.shadow_particle_shadows.label": "Sombras das partículas",
+         "setting.shadow_soft_shadows.about": "Sombras suaves.",
+         "setting.shadow_soft_shadows.label": "Sombras suaves",
+         "setting.sharpen_intensity.about": "Uma segunda intensidade de nitidez, da parte avançada; não foi encontrado nenhum código que leia esse valor.",
+-        "setting.sharpen_intensity.label": "Intensidade de nitidez (av.)",
++        "setting.sharpen_intensity.label": "Nitidez (avançado)",
+         "setting.small_cull_threshold.about": "Tamanho abaixo do qual objetos pequenos não são desenhados.",
+-        "setting.small_cull_threshold.label": "Descarte de objetos pequenos",
++        "setting.small_cull_threshold.label": "Corte de objetos pequenos",
+         "setting.ssro_sample_count.about": "Amostras do reflexo e da oclusão em espaço de tela.",
+-        "setting.ssro_sample_count.label": "Amostras em espaço de tela",
++        "setting.ssro_sample_count.label": "Amostras em tela (SSR/AO)",
+         "setting.start_reason.hud_reset": "o reinício de quadros do HUD experimental não está disponível",
+         "setting.start_reason.no_update_hook": "sem hook da condição de atualização do gerenciador de configurações",
+         "setting.start_reason.no_upscaler_or_reset": "não há DLSS nem FSR, ou não há hook de reinício de quadros do jogo",
+         "setting.start_reason.resolution": "o jogo cria a janela e os back buffers neste tamanho uma vez, na inicialização",
+         "setting.start_reason.upload_buffers": "os buffers de upload da GPU do host são escolhidos uma vez na inicialização do dispositivo",
+         "setting.subsurface_scatter_quality.about": "Qualidade do espalhamento subsuperficial (pele e semelhantes).",
+-        "setting.subsurface_scatter_quality.label": "Espalhamento subsuperficial",
++        "setting.subsurface_scatter_quality.label": "Dispersão subsuperficial",
+         "setting.sync_interval.about": "Atualizações de tela por quadro; define a taxa de quadros somente enquanto o limite de taxa de quadros é 0.",
+-        "setting.sync_interval.label": "Intervalo de sincronização",
++        "setting.sync_interval.label": "Intervalo de sincronia",
+         "setting.taa.about": "O anti-aliasing temporal do jogo: 0 desativa, acima de 0 ativa (1 é o padrão do jogo).",
+         "setting.taa.label": "Anti-aliasing temporal",
+         "setting.tessellation.about": "Nível de tesselação.",
+         "setting.tessellation.label": "Tesselação",
+         "setting.texture_detail.about": "Texturas em streaming 1–2 níveis menos detalhadas; cada nível reduz cerca de 75% da VRAM das texturas próximas (veja F9).",
+-        "setting.texture_detail.label": "Detalhe de textura",
++        "setting.texture_detail.label": "Detalhe das texturas",
+         "setting.texture_distance_all.about": "Escala de distância de detalhe de textura, todas as texturas.",
+         "setting.texture_distance_all.label": "Distância de textura, todas",
+         "setting.texture_distance_buildings.about": "Escala de distância de detalhe de textura, edifícios.",
+@@ -471,19 +471,19 @@
+         "setting.texture_level_bias.about": "Viés de nível de textura adicionado manualmente (abaixo de 0 mais nítido, acima de 0 mais desfocado).",
+         "setting.texture_level_bias.label": "Viés de nível de textura",
+         "setting.texture_quality.about": "Qualidade de textura; não foi encontrado nenhum código que leia esse valor.",
+-        "setting.texture_quality.label": "Qualidade de textura",
++        "setting.texture_quality.label": "Qualidade das texturas",
+         "setting.texture_streaming_quality.about": "Qualidade do streaming de texturas.",
+-        "setting.texture_streaming_quality.label": "Streaming de texturas",
++        "setting.texture_streaming_quality.label": "Qualidade do streaming",
+         "setting.texture_upgrades_a_frame.about": "O sistema de streaming faz no máximo esta quantidade de atualizações de detalhe de textura por quadro.",
+         "setting.texture_upgrades_a_frame.label": "Atualiz. de textura/quadro",
+         "setting.timecycle_quality.about": "Qualidade dos efeitos de hora do dia.",
+-        "setting.timecycle_quality.label": "Qualidade do ciclo de horário",
++        "setting.timecycle_quality.label": "Qualidade do ciclo do dia",
+         "setting.transfer_queues_enabled.about": "Permite que o jogo use suas filas de transferência.",
+         "setting.transfer_queues_enabled.label": "Filas de transferência",
+         "setting.tree_quality.about": "Qualidade das árvores.",
+-        "setting.tree_quality.label": "Qualidade de árvores",
++        "setting.tree_quality.label": "Qualidade das árvores",
+         "setting.tree_tessellation_enabled.about": "Tesselação de árvores.",
+-        "setting.tree_tessellation_enabled.label": "Tesselação de árvores",
++        "setting.tree_tessellation_enabled.label": "Tesselação das árvores",
+         "setting.upscaler.about": "Upscaling da imagem: NVIDIA DLSS ou AMD FSR (FSR 4 quando disponível, senão FSR 3.1), em vez do upscaler do jogo.",
+         "setting.upscaler.label": "Upscaler",
+         "setting.upscaler_mode.about": "Escala de renderização com DLSS/FSR: qualidade 0,667; balanceado 0,58; desempenho 0,5; ultra desempenho 0,333.",
+@@ -491,33 +491,33 @@
+         "setting.upscaler_sharpening.about": "Nitidez após upscaling: RCAS no FSR, NVIDIA Image Scaling no DLSS e nenhuma no upscaler do jogo.",
+         "setting.upscaler_sharpening.label": "Nitidez do upscaler",
+         "setting.vehicle_hd_count.about": "Veículos em alta definição ao mesmo tempo.",
+-        "setting.vehicle_hd_count.label": "Veículos em alta definição",
++        "setting.vehicle_hd_count.label": "Veículos em HD",
+         "setting.vehicle_lod_bias.about": "Viés de detalhe de veículos.",
+-        "setting.vehicle_lod_bias.label": "Viés de detalhe de veículos",
++        "setting.vehicle_lod_bias.label": "Detalhe dos veículos",
+         "setting.vehicle_texture_limit.about": "Qualidade máxima de textura de veículos.",
+         "setting.vehicle_texture_limit.label": "Limite de textura de veículos",
+         "setting.vignette.about": "Os cantos e as bordas escurecidos da imagem, inclusive ao mirar ou andar rápido. Desligado os remove. Somente versão 1.0.2.1.",
+         "setting.vignette.label": "Vinheta",
+         "setting.volumetrics_lighting_quality.about": "Qualidade da iluminação de efeitos volumétricos.",
+-        "setting.volumetrics_lighting_quality.label": "Qualidade de luz volumétrica",
++        "setting.volumetrics_lighting_quality.label": "Luz volumétrica",
+         "setting.volumetrics_raymarch_resolution_unclamped.about": "Ray marching de efeitos volumétricos sem limitação de resolução.",
+-        "setting.volumetrics_raymarch_resolution_unclamped.label": "Volumetria em resolução total",
++        "setting.volumetrics_raymarch_resolution_unclamped.label": "Volumétricos em res. total",
+         "setting.vrs_enabled.about": "Sombreamento de taxa variável.",
+-        "setting.vrs_enabled.label": "Sombreamento de taxa variável",
++        "setting.vrs_enabled.label": "Sombreamento variável (VRS)",
+         "setting.water_lighting_quality.about": "Qualidade da iluminação da água.",
+-        "setting.water_lighting_quality.label": "Qualidade de iluminação da água",
++        "setting.water_lighting_quality.label": "Iluminação da água",
+         "setting.water_quality.about": "Qualidade da água.",
+         "setting.water_quality.label": "Qualidade da água",
+         "setting.water_reflection_res_x.about": "Largura do reflexo da água.",
+-        "setting.water_reflection_res_x.label": "Largura do reflexo da água",
++        "setting.water_reflection_res_x.label": "Reflexo da água (largura)",
+         "setting.water_reflection_res_y.about": "Altura do reflexo da água.",
+-        "setting.water_reflection_res_y.label": "Altura do reflexo da água",
++        "setting.water_reflection_res_y.label": "Reflexo da água (altura)",
+         "setting.water_reflection_ssr.about": "Reflexos em espaço de tela na água.",
+-        "setting.water_reflection_ssr.label": "Reflexo da água em tela",
++        "setting.water_reflection_ssr.label": "Reflexo em tela na água",
+         "setting.water_simulation_quality.about": "Qualidade da simulação da água.",
+-        "setting.water_simulation_quality.label": "Qualidade da simulação da água",
++        "setting.water_simulation_quality.label": "Simulação da água",
+         "setting.water_surface_wave_sim_quality.about": "Qualidade da simulação de ondas da superfície da água.",
+-        "setting.water_surface_wave_sim_quality.label": "Simulação de ondas da água",
++        "setting.water_surface_wave_sim_quality.label": "Simulação das ondas",
+         "setting.water_tessellation_quality.about": "Tesselação da água.",
+         "setting.water_tessellation_quality.label": "Tesselação da água",
+         "setting.weapon_texture_limit.about": "Qualidade máxima de textura de armas.",
+@@ -525,7 +525,7 @@
+         "setting.weather_fix.about": "Experimental: corrige o clima travado do jogo: retenções de clima expiradas, bloqueios de clima deixados por scripts e a estação do capítulo da história alcançado. O clima continua mudando devagar, conforme o cronograma do próprio jogo. Somente versão 1.0.2.1 do jogo.",
+         "setting.weather_fix.label": "Correção do clima",
+         "setting.world_height_shadow_quality.about": "Qualidade das sombras do mapa de altura do mundo.",
+-        "setting.world_height_shadow_quality.label": "Qualidade sombra do relevo",
++        "setting.world_height_shadow_quality.label": "Sombras do relevo",
+         "share.cancelled": "Importação cancelada.",
+         "share.choose": "Escolha o .ini exportado na janela do Windows (pode precisar do mouse).",
+         "share.dialog_busy": "Já há uma janela de arquivo aberta.",

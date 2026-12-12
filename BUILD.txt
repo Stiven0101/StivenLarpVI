@@ -1,4 +1,4 @@
-StivenLVDK v3.1 - Windows (NVIDIA RTX 20/30/40/50; AMD experimental)
+StivenLVDK v3.2 - Windows (NVIDIA RTX 20/30/40/50; AMD experimental)
 
 Nucleo NVIDIA: bin\vodka.exe = VODKA v0.6.0 (skuza, GPL-3.0) compilado pelo StivenLVDK.
   Fonte original: https://github.com/skuza-oss/vodka  (commit 88d765f726927340520885a15d95ec960cc3e2ce)
@@ -13,7 +13,11 @@ Nucleo NVIDIA: bin\vodka.exe = VODKA v0.6.0 (skuza, GPL-3.0) compilado pelo Stiv
 
 Nucleo AMD (experimental): bin\larp-amd\larp.exe = Larp (LarpCity) v1.3.1 para AMD (GPL-3.0-or-later) compilado pelo StivenLVDK.
   Fonte original: https://github.com/larpcity/larp  (branch release/amd-v1.3.1, commit 87f901788e88df0760a3dc486fed022a2755e2e5)
-  Unica mudanca: o titulo da janela mostra "StivenLVDK" (bin\larp-amd\stivenlvdk-titulo.patch). Nao e uma build oficial do LarpCity.
+  Mudancas do StivenLVDK (bin\larp-amd\stivenlvdk-larp.patch), so de visual e controle, para ficar igual ao nucleo NVIDIA:
+    - titulo da janela "StivenLVDK"; painel F9 e aviso de compilacao em preto e rosa; F9 com o FPS da geracao em destaque, CPU e RAM;
+    - menu F10 com o nome StivenLVDK, os mesmos nomes de opcoes e os botoes do controle no rodape;
+    - controle: teclas virtuais do controle ignoradas no teclado, controle ligado com prioridade nos botoes e cursor escondido.
+  Nada de qualidade de imagem foi alterado. Nao e uma build oficial do LarpCity.
   Os shaders de bin\larp-amd\shader-replace e as DLLs sao os do pacote oficial. Compilado com Rust 1.98.1, cargo build --release --locked -p larp.
 
 Gerador MFG Super Motion: bin\sm86 (dlssg_sm86, MIT, github.com/sdli1995/dlssg_for_sm86).
