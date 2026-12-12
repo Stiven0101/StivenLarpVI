@@ -51,7 +51,7 @@ O Windows pode avisar na primeira vez, porque o `.exe` não tem assinatura digit
 | **MFG Super Motion** (recomendado): DLSS Frame Generation liberado pelo dlssg_sm86 | NVIDIA RTX 20 e 30 | 2x a 6x (4x recomendado) |
 | &nbsp;&nbsp;Estilo *Fluidez alta, imagem mais limpa* (recomendado) | Preset A (modelo completo) | |
 | &nbsp;&nbsp;Estilo *Fluidez Máxima* | Preset C (FG Lite), movimento mais liso | |
-| **DLSS FG nativo**: o Frame Generation da própria placa, sem mods. A melhor opção para quem tem RTX 40/50 | RTX 40 e 50 | RTX 50 até 4x, RTX 40 2x |
+| **DLSS FG nativo**: o Frame Generation da própria placa, sem mods. A melhor opção para quem tem RTX 40/50 | RTX 40 e 50 (padrão nas RTX 50) | RTX 50 até 6x com driver 595.97 ou mais novo, RTX 40 2x |
 | **FSR 3 FG** | NVIDIA RTX 20 a 50 e AMD (experimental) | 2x |
 | **MVFG**: o gerador do Larp | AMD (experimental) | 2x a 6x |
 

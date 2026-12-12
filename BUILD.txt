@@ -1,4 +1,4 @@
-StivenLVDK v3.4 - Windows (NVIDIA RTX 20/30/40/50; AMD experimental)
+StivenLVDK v3.5 - Windows (NVIDIA RTX 20/30/40/50; AMD experimental)
 
 Nucleo NVIDIA: bin\vodka.exe = VODKA v0.6.3 (skuza, GPL-3.0) compilado pelo StivenLVDK.
   Fonte original: https://github.com/skuza-oss/vodka  (commit b41937665944205050d39aca516887a53b2796c9)
