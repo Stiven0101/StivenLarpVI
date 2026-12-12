@@ -8,7 +8,7 @@ $here = Split-Path -Parent $bin
 $settingsIni = Join-Path $here 'data\7952987A\settings.ini'
 $sm86Ini     = Join-Path $bin 'sm86\dlssg_sm86.ini'
 $stateFile   = Join-Path $bin 'launcher.json'
-$appVersion  = '3.2'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
+$appVersion  = '3.3'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
 $releasesUrl = 'https://github.com/Stiven0101/StivenLVDK/releases/latest'
 
 $state = @{ console = 'S'; mode = 'dlss'; mult = '4x'; preset = 'A' }
@@ -314,7 +314,7 @@ if (Test-Path $stateFile) {
                 </RadioButton>
                 <RadioButton x:Name="ModeMvfg" GroupName="mode" Style="{StaticResource CardOption}" Visibility="Collapsed">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Title}" Text="MVFG"/>
+                    <WrapPanel><TextBlock Style="{StaticResource Title}" Text="MVFG" Margin="0,0,8,0"/><Border Style="{StaticResource Badge}" Margin="0,2,0,0"><TextBlock Text="RECOMENDADO" FontSize="9.5" FontWeight="Bold" Foreground="#0B0B0F"/></Border></WrapPanel>
                     <TextBlock Style="{StaticResource Hint}" Text="O gerador de quadros do Larp, que não depende da marca da placa. Vai até 6x. Quanto menos, mais limpa a imagem."/>
                   </StackPanel>
                 </RadioButton>
