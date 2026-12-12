@@ -8,7 +8,7 @@ $here = Split-Path -Parent $bin
 $settingsIni = Join-Path $here 'data\7952987A\settings.ini'
 $sm86Ini     = Join-Path $bin 'sm86\dlssg_sm86.ini'
 $stateFile   = Join-Path $bin 'launcher.json'
-$appVersion  = '3.0'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
+$appVersion  = '3.1'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
 $releasesUrl = 'https://github.com/Stiven0101/StivenLVDK/releases/latest'
 
 $state = @{ console = 'S'; mode = 'dlss'; mult = '4x'; preset = 'A' }
@@ -202,7 +202,7 @@ if (Test-Path $stateFile) {
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Margin="4,0,0,22">
           <Image x:Name="LogoImg" Height="122" HorizontalAlignment="Left" Margin="-8,-10,0,2" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Text="Larp + VODKA · RTX 2000 a 5000" Foreground="{StaticResource Subtle}" FontSize="11.5" Margin="1,2,0,0"/>
+          <TextBlock Text="NVIDIA RTX · AMD em teste" Foreground="{StaticResource Subtle}" FontSize="11.5" Margin="1,2,0,0"/>
         </StackPanel>
         <StackPanel Grid.Row="1">
           <RadioButton x:Name="NavPlay" GroupName="nav" Style="{StaticResource Nav}" IsChecked="True">
@@ -259,13 +259,13 @@ if (Test-Path $stateFile) {
         <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource PinkBar}"/></ScrollViewer.Resources>
         <StackPanel>
           <TextBlock Text="Jogar" FontSize="30" FontWeight="Bold"/>
-          <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,20" Text="Feito para RTX séries 2000/3000/4000/5000. Escolha como jogar e clique em JOGAR. O F10 dentro do jogo ajusta o resto na hora."/>
+          <TextBlock x:Name="PlayHint" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,20" Text="Feito para RTX séries 2000/3000/4000/5000, com suporte experimental a AMD. Escolha como jogar e clique em JOGAR. O F10 dentro do jogo ajusta o resto na hora."/>
           <!-- ETAPA 74: aviso para placas que nao sao NVIDIA (o VODKA nao da suporte) -->
           <Border x:Name="GpuWarn" Background="#2A0F18" BorderBrush="#FF2E88" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,14" Visibility="Collapsed">
             <StackPanel>
-              <TextBlock Text="Sua placa de vídeo não é suportada" FontSize="15" FontWeight="SemiBold" Foreground="#FF8CC2"/>
+              <TextBlock x:Name="GpuWarnTitle" Text="Sua placa de vídeo não é suportada" FontSize="15" FontWeight="SemiBold" Foreground="#FF8CC2"/>
               <TextBlock x:Name="GpuWarnText" Style="{StaticResource Hint}" FontSize="13"/>
-              <TextBlock Style="{StaticResource Hint}" FontSize="13"><Run Text="Para AMD, o VODKA recomenda a versão do LarpCity: "/><Hyperlink x:Name="GpuWarnLink" NavigateUri="https://github.com/larpcity/larp/releases" Foreground="#FF8CC2">github.com/larpcity/larp/releases</Hyperlink></TextBlock>
+              <TextBlock x:Name="GpuWarnMore" Style="{StaticResource Hint}" FontSize="13"><Run Text="Outras versões do Larp, por placa: "/><Hyperlink x:Name="GpuWarnLink" NavigateUri="https://github.com/larpcity/larp/releases" Foreground="#FF8CC2">github.com/larpcity/larp/releases</Hyperlink></TextBlock>
             </StackPanel>
           </Border>
 
@@ -304,7 +304,7 @@ if (Test-Path $stateFile) {
                 </StackPanel>
               </Border>
 
-              <TextBlock Style="{StaticResource Section}" Text="OUTROS GERADORES"/>
+              <TextBlock x:Name="OtherGenTitle" Style="{StaticResource Section}" Text="OUTROS GERADORES"/>
               <UniformGrid Columns="2">
                 <RadioButton x:Name="ModeNative" GroupName="mode" Style="{StaticResource CardOption}">
                   <StackPanel>
@@ -313,7 +313,10 @@ if (Test-Path $stateFile) {
                   </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="ModeMvfg" GroupName="mode" Style="{StaticResource CardOption}" Visibility="Collapsed">
-                  <StackPanel><TextBlock Style="{StaticResource Title}" Text="MVFG"/></StackPanel>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Title}" Text="MVFG"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="O gerador de quadros do Larp, que não depende da marca da placa. Vai até 6x. Quanto menos, mais limpa a imagem."/>
+                  </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="ModeFsr" GroupName="mode" Style="{StaticResource CardOption}">
                   <StackPanel>
@@ -495,6 +498,7 @@ if (Test-Path $stateFile) {
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Menos uso de memória RAM: acabou com os congelamentos em PCs com 16 GB."/></Grid>
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Shaders compilados em 4 threads: a primeira abertura fica mais rápida."/></Grid>
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Núcleo trocado para o VODKA, mais rápido e estável, e atualizado para a versão 0.6.0."/></Grid>
+              <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Suporte experimental a placas AMD: o launcher detecta a placa e abre o núcleo do Larp nas AMD e o VODKA nas NVIDIA."/></Grid>
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Abertura em uns 10 segundos depois da primeira vez (VODKA 0.5.5)."/></Grid>
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Mais pipelines preparados no carregamento, para reduzir travadas em cutscenes e áreas movimentadas (VODKA 0.6.0). Quanto mais RAM livre, melhor."/></Grid>
               <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#x2714;" Foreground="#FF2E88" FontSize="11" Margin="0,2,0,0"/><TextBlock Grid.Column="1" Style="{StaticResource Hint}" FontSize="13.5" TextWrapping="Wrap" Text="Corrigidas a franja colorida na beira da água e geometrias inválidas no ray tracing (VODKA 0.6.0)."/></Grid>
@@ -568,8 +572,8 @@ if (Test-Path $stateFile) {
           <Border Style="{StaticResource Panel}" Padding="18,16,18,16">
             <StackPanel>
               <TextBlock Style="{StaticResource Section}" Text="CRÉDITOS"/>
-              <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,8"><Run Text="Larp (LarpCity), o projeto original e base das features, GPL-3.0: "/><Hyperlink NavigateUri="https://github.com/larpcity/larp" Foreground="#FF8CC2">github.com/larpcity/larp</Hyperlink></TextBlock>
-              <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,8"><Run Text="VODKA, por skuza, GPL-3.0 (o núcleo, aqui recompilado com 6x e em português): "/><Hyperlink NavigateUri="https://github.com/skuza-oss/vodka" Foreground="#FF8CC2">github.com/skuza-oss/vodka</Hyperlink></TextBlock>
+              <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,8"><Run Text="Larp (LarpCity), o projeto original, base das features e núcleo para AMD, GPL-3.0: "/><Hyperlink NavigateUri="https://github.com/larpcity/larp" Foreground="#FF8CC2">github.com/larpcity/larp</Hyperlink></TextBlock>
+              <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,8"><Run Text="VODKA, por skuza, GPL-3.0 (o núcleo para NVIDIA, aqui recompilado com 6x e em português): "/><Hyperlink NavigateUri="https://github.com/skuza-oss/vodka" Foreground="#FF8CC2">github.com/skuza-oss/vodka</Hyperlink></TextBlock>
               <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,8" Text="MFG Super Motion (dlssg_sm86), por sdli1995, MIT."/>
               <TextBlock Style="{StaticResource Hint}" FontSize="13" Text="NVIDIA Streamline e DLSS."/>
             </StackPanel>
@@ -747,13 +751,19 @@ $ui.BtnGameDir.Add_Click({
 $multButtons = @($ui.MultPanel.Children)
 
 # placa de video: o DLSS FG nativo precisa de RTX 40/50; o MFG Super Motion, de NVIDIA (feito para RTX 20/30)
-$gpuNames = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ' / '
-if ($env:STIVENLARP_LAUNCHER_SNAPSHOT -and $env:STIVENLARP_LAUNCHER_FAKE_GPU) { $gpuNames = $env:STIVENLARP_LAUNCHER_FAKE_GPU }   # so para conferir o visual
+# ETAPA 81: o fabricante vem do codigo do hardware (bin\placa.ps1), o mesmo que o launch.ps1 usa
+. (Join-Path $bin 'placa.ps1')
+$gpuList = @(Get-GpuList)
+if ($env:STIVENLARP_LAUNCHER_SNAPSHOT -and $env:STIVENLARP_LAUNCHER_FAKE_GPU) {   # so para conferir o visual
+    $gpuList = @($env:STIVENLARP_LAUNCHER_FAKE_GPU -split ' / ' | ForEach-Object { [pscustomobject]@{ Name = $_; Id = 'PCI\VEN_' + $(if ($_ -match 'NVIDIA') { '10DE' } elseif ($_ -match 'AMD|Radeon') { '1002' } else { '8086' }) } })
+}
+$gpuPick = Select-Gpu $gpuList
 $gpu = @{
-    Name   = $gpuNames
-    Nvidia = $gpuNames -match 'NVIDIA'
-    Rtx50  = $gpuNames -match 'RTX\s*50\d\d'
-    Rtx40  = $gpuNames -match 'RTX\s*40\d\d'
+    Name   = $gpuPick.Name
+    Nvidia = $gpuPick.Vendor -eq 'nvidia'
+    Amd    = $gpuPick.Vendor -eq 'amd'
+    Rtx50  = $gpuPick.Name -match 'RTX\s*50\d\d'
+    Rtx40  = $gpuPick.Name -match 'RTX\s*40\d\d'
 }
 if (-not ($gpu.Rtx40 -or $gpu.Rtx50)) {
     $ui.ModeNative.IsEnabled = $false
@@ -764,9 +774,19 @@ if (-not $gpu.Nvidia) {
     $ui.ModeDlss.ToolTip = "O MFG Super Motion usa o DLSS da NVIDIA. Sua placa: $($gpu.Name)."
 }
 # ETAPA 74: o VODKA so da suporte a NVIDIA. Se o Windows nao disser o nome da placa, nao avisa.
-$gpuUnsupported = [bool]$gpu.Name -and -not $gpu.Nvidia
+$gpuUnsupported = [bool]$gpu.Name -and -not $gpu.Nvidia -and -not $gpu.Amd
+# ETAPA 80: placa AMD abre o nucleo do Larp (bin\larp-amd\larp.exe) em vez do VODKA. Geradores: MVFG (ate 6x) e FSR (2x).
+if ($gpu.Amd) {
+    $win.FindName('GpuWarnTitle').Text = 'Placa AMD: o jogo abre com o núcleo do Larp (em teste)'
+    $win.FindName('GpuWarnText').Text = "Sua placa: $($gpu.Name). O VODKA só funciona em NVIDIA, então o launcher usa o Larp, que tem suporte a AMD. Os saves são os mesmos. Algumas placas AMD ainda podem ter crashes."
+    $win.FindName('GpuWarnMore').Visibility = 'Collapsed'
+    $win.FindName('GpuWarn').Visibility = 'Visible'
+    foreach ($n in 'ModeDlss', 'PresetBox', 'OtherGenTitle', 'ModeNative') { $win.FindName($n).Visibility = 'Collapsed' }
+    $ui.ModeMvfg.Visibility = 'Visible'
+    $win.FindName("PlayHint").Text = "Escolha como jogar e clique em JOGAR. O F10 dentro do jogo ajusta o resto na hora."
+}
 if ($gpuUnsupported) {
-    $win.FindName('GpuWarnText').Text = "Sua placa: $($gpu.Name). O StivenLVDK é só para NVIDIA RTX. Em outras placas o jogo costuma fechar sozinho ao compilar os shaders, com qualquer gerador de quadros."
+    $win.FindName('GpuWarnText').Text = "Sua placa: $($gpu.Name). O StivenLVDK é para NVIDIA RTX e, em teste, AMD. Em outras placas o jogo costuma fechar sozinho ao compilar os shaders, com qualquer gerador de quadros."
     $win.FindName('GpuWarn').Visibility = 'Visible'
 }
 
@@ -782,7 +802,7 @@ function Update-Ui {
         $b.IsEnabled = (-not $only2x -or $b.Tag -eq '2x')
         if ($only2x -and $b.Tag -eq '2x') { $b.IsChecked = $true }
         # ETAPA 41: 5x e 6x so no MFG Super Motion (o DLSS FG nativo da RTX 50 vai ate 4x)
-        if ($mode -ne 'dlss' -and ($b.Tag -eq '5x' -or $b.Tag -eq '6x')) {
+        if ($mode -ne 'dlss' -and -not ($gpu.Amd -and $mode -eq 'mvfg') -and ($b.Tag -eq '5x' -or $b.Tag -eq '6x')) {
             $b.IsEnabled = $false
             if ($b.IsChecked) { ($multButtons | Where-Object { $_.Tag -eq $(if ($only2x) { '2x' } else { '4x' }) }).IsChecked = $true }
         }
@@ -791,14 +811,14 @@ function Update-Ui {
         'fsr'  { 'O FSR gera só 1 quadro a cada quadro do jogo: fica em 2x.' }
         'native' { if ($gpu.Rtx50) { 'RTX 50: o multiplicador nativo vai até 4x.' } else { 'RTX 40: o DLSS FG nativo gera 1 quadro por quadro (2x).' } }
         'dlss' { 'Até 6x no MFG Super Motion. Quanto menos, mais limpa a imagem gerada e menor a latência.' }
-        default { '4x é o equilíbrio testado no seu PC.' }
+        default { 'Até 6x no MVFG. Quanto menos, mais limpa a imagem gerada e menor a latência.' }
     }
 }
 
 # estado inicial
 switch ($state.mode) { 'mvfg' { $ui.ModeDlss.IsChecked = $true } 'fsr' { $ui.ModeFsr.IsChecked = $true } 'native' { $ui.ModeNative.IsChecked = $true } default { $ui.ModeDlss.IsChecked = $true } }
 if (-not $ui.ModeNative.IsEnabled -and $ui.ModeNative.IsChecked) { $ui.ModeDlss.IsChecked = $true }
-if (-not $ui.ModeDlss.IsEnabled -and $ui.ModeDlss.IsChecked) { $ui.ModeFsr.IsChecked = $true }
+if (-not $ui.ModeDlss.IsEnabled -and $ui.ModeDlss.IsChecked) { if ($gpu.Amd) { $ui.ModeMvfg.IsChecked = $true } else { $ui.ModeFsr.IsChecked = $true } }
 if ($state.preset -eq 'A') { $ui.PresetA.IsChecked = $true } else { $ui.PresetC.IsChecked = $true }
 if ($state.console -eq 'X') { $ui.ConX.IsChecked = $true } else { $ui.ConS.IsChecked = $true }
 ($multButtons | Where-Object { $_.Tag -eq $state.mult } | Select-Object -First 1 | ForEach-Object { $_.IsChecked = $true })
@@ -854,6 +874,8 @@ $valueNames = @{ 'default' = 'padrão do jogo'; 'off' = 'desligado'; 'on' = 'lig
     'low' = 'baixo'; 'medium' = 'médio'; 'high' = 'alto'; 'ultra' = 'ultra'; 'full' = 'completo'; 'borderless' = 'sem bordas'
     'windowed' = 'janela'; '1 level down' = '1 nível abaixo'; '2 levels down' = '2 níveis abaixo'; 'dlss' = 'DLSS'; 'fsr' = 'FSR'
     'xess' = 'XeSS'; 'rcas' = 'RCAS'; 'cas' = 'CAS'; 'boost' = 'boost' }
+# ETAPA 80: opcoes que so o VODKA tem (nao aparecem com placa AMD, que usa o Larp)
+$vodkaOnly = 'aim_vignette', 'crowd_density', 'dark_edges', 'depth_of_field', 'display_mode', 'draw_scale', 'heat_haze', 'ray_reconstruction', 'traffic_density', 'upscaler_sharpener'
 function Get-ValueName([string]$v) { if ($valueNames.ContainsKey($v)) { $valueNames[$v] } else { $v } }
 
 function Read-IniValues([string]$path) {
@@ -943,6 +965,7 @@ function Update-GraphicsPage {
         $f = $row -split '\|', 5; if ($f.Count -lt 5) { continue }
         if ((Get-GraphicsCategory $f[1]) -ne $script:graphicsTab) { continue }
         $sec, $key, $label, $choiceText, $about = $f
+        if ($gpu.Amd -and $key -in $vodkaOnly) { continue }
         $opts = @('default') + @($choiceText -split ';' | Where-Object { $_ })
         $cur = $values["$sec|$key"]; if (-not $cur) { $cur = 'default' }
         if ($opts -notcontains $cur) { $opts += $cur }
@@ -1055,16 +1078,17 @@ public static class StivenHags {
 $ui.BtnPlay.Add_Click({
     try {
         if (Test-GameOpen) { $ui.Status.Text = 'O jogo já está aberto.'; return }
-        if (-not (Test-Path (Join-Path $bin 'vodka.exe'))) {
+        $core = if ($gpu.Amd) { 'larp-amd\larp.exe' } else { 'vodka.exe' }   # ETAPA 80
+        if (-not (Test-Path (Join-Path $bin $core))) {
             # ETAPA 26: codigo-fonte do GitHub no lugar do pacote da Release
             $url = 'https://github.com/Stiven0101/StivenLVDK/releases/latest'
-            $msg = "Falta o bin\vodka.exe: esta pasta é o código-fonte do StivenLVDK, não o pacote para jogar.`n`nBaixe o StivenLVDK-vX.Y.zip em Assets, na página de Releases, e use a pasta dele.`n`nAbrir a página de download agora?"
+            $msg = "Falta o bin\$core`: esta pasta é o código-fonte do StivenLVDK, não o pacote para jogar.`n`nBaixe o StivenLVDK-vX.Y.zip em Assets, na página de Releases, e use a pasta dele.`n`nAbrir a página de download agora?"
             if ([Windows.MessageBox]::Show($msg, 'StivenLVDK', 'YesNo', 'Warning') -eq 'Yes') { Start-Process $url }
             return
         }
         if (-not (Get-GameDir)) { Show-GameDir; return }
         if ($gpuUnsupported) {
-            $msg = "Sua placa ($($gpu.Name)) não é suportada: o StivenLVDK é só para NVIDIA RTX, e o jogo deve fechar sozinho.`n`nTentar abrir assim mesmo?"
+            $msg = "Sua placa ($($gpu.Name)) não é suportada: o StivenLVDK é para NVIDIA RTX e, em teste, AMD, e o jogo deve fechar sozinho.`n`nTentar abrir assim mesmo?"
             if ([Windows.MessageBox]::Show($msg, 'StivenLVDK', 'YesNo', 'Warning', 'No') -ne 'Yes') { return }
         }
         $mode = Get-Mode; $mult = Get-Mult
@@ -1096,6 +1120,7 @@ $ui.BtnPlay.Add_Click({
         $args_ = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $bin 'launch.ps1')`"")
         if ($console -eq 'S') { $args_ += '-SeriesS' }
         $args_ += switch ($mode) { 'dlss' { '-Sm86' } 'native' { '-NativeFg' } default { '-Mvfg' } }
+        if ($gpu.Amd) { $args_ += '-Larp' }
         Start-Process powershell -ArgumentList $args_ -WorkingDirectory $here -WindowStyle Minimized
         $win.Close()
     } catch { $ui.Status.Text = "Erro: $($_.Exception.Message)" }

@@ -24,8 +24,15 @@ GERADORES DE QUADROS (no launcher)
       (Configuracoes > Sistema > Video > Graficos) e reiniciar o PC. Sem ele o MFG Super Motion nao carrega.
       O launcher avisa se estiver desligado.
   DLSS FG nativo - so RTX 40/50, sem mod (Streamline da NVIDIA). RTX 50 ate 4x, RTX 40 2x.
-  FSR 3 FG       - o gerador da AMD (FSR), 2x. Tambem so em NVIDIA: placas AMD nao sao suportadas.
+  FSR 3 FG       - o gerador da AMD (FSR), 2x. Funciona em NVIDIA e AMD.
+  MVFG           - so aparece em placas AMD: o gerador do Larp, de 2x a 6x.
   Console: Series S (mais leve, recomendado) ou Series X.
+
+PLACAS AMD (EXPERIMENTAL)
+  O launcher detecta a placa sozinho: NVIDIA abre o VODKA (bin\vodka.exe), AMD abre o Larp (bin\larp-amd\larp.exe).
+  Ninguem testou ainda o StivenLVDK numa placa AMD de verdade. O proprio Larp tem relatos de crashes em AMD, e de ruas pretas
+  e sombras quadriculadas. Deu problema? Mande a pasta logs\ para quem for te ajudar.
+  O cache do Larp fica em cache-amd\, separado. Os saves e as configuracoes sao os mesmos.
 
 GRAFICOS AVANCADOS (no launcher)
   As mesmas opcoes graficas do F10 (resolucao, upscaler, sombras, texturas...), para ajustar fora do jogo.
@@ -33,7 +40,7 @@ GRAFICOS AVANCADOS (no launcher)
 
 OUTROS ARQUIVOS
   restaurar-padrao-stivenlarp.cmd  volta as configuracoes salvas em padrao-stivenlarp\ (feche o jogo antes).
-  series-s.cmd / series-x.cmd      abrem direto com o MFG Super Motion, sem o launcher.
+  series-s.cmd / series-x.cmd      abrem direto, sem o launcher (MFG Super Motion em NVIDIA, MVFG em AMD).
   configure.cmd                    escolhe a pasta do jogo pelo modo antigo (o launcher ja faz isso).
   options.ini                      limite de FPS e orcamento de streaming.
   HISTORICO-MUDANCAS.txt           todas as mudancas, uma por etapa, e como desfazer cada uma.
@@ -58,8 +65,9 @@ DICAS
     compila (engasgo forte, audio picotando), troque para 2.
 
 CREDITOS
-  Larp (LarpCity) - o projeto original e base das features, GPL-3.0-or-later: https://github.com/larpcity/larp
-  VODKA, por skuza - o nucleo, GPL-3.0-or-later: https://github.com/skuza-oss/vodka
+  Larp (LarpCity) - o projeto original, base das features e nucleo para AMD, GPL-3.0-or-later: https://github.com/larpcity/larp
+                     O bin\larp-amd\larp.exe e o Larp v1.3.1 para AMD recompilado, so com o titulo da janela trocado.
+  VODKA, por skuza - o nucleo para NVIDIA, GPL-3.0-or-later: https://github.com/skuza-oss/vodka
                      O StivenLVDK usa o VODKA v0.6.0 recompilado, com o 6x e a traducao para portugues.
                      O codigo dessas mudancas esta em bin\licencas-vodka\fonte-stivenlarp\.
   MFG Super Motion (dlssg_sm86) - sdli1995, licenca MIT (bin\sm86\licencas\).

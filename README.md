@@ -4,14 +4,14 @@
 
 > [!IMPORTANT]
 > **Para jogar, baixe o `StivenLVDK-vX.Y.zip` em [Releases](https://github.com/Stiven0101/StivenLVDK/releases/latest)**, na parte *Assets*.
-> O botão verde **Code → Download ZIP** e o *Source code* trazem só o código-fonte, **sem o `vodka.exe` e as DLLs**, e o jogo não abre.
+> O botão verde **Code → Download ZIP** e o *Source code* trazem só o código-fonte, **sem o `vodka.exe`, o `larp.exe` e as DLLs**, e o jogo não abre.
 
 **StivenLVDK reúne as melhores features do Larp e do VODKA em uma coisa só, otimizada e toda em português, com a geração de quadros liberada em até 6x nas placas RTX 2000 e 3000.**
 
-Feito para RTX séries 2000/3000/4000/5000. Traz um launcher próprio, em preto e rosa, onde você escolhe o gerador de quadros, o multiplicador e o console, e ajusta todas as opções gráficas antes de jogar.
+Feito para RTX séries 2000/3000/4000/5000, com suporte experimental a placas AMD. Traz um launcher próprio, em preto e rosa, onde você escolhe o gerador de quadros, o multiplicador e o console, e ajusta todas as opções gráficas antes de jogar.
 
 > [!WARNING]
-> **Só para placas NVIDIA RTX. Placas AMD não são suportadas.** O núcleo (VODKA) é feito só para NVIDIA, e nas AMD o jogo costuma crashar ao compilar os shaders, com qualquer gerador de quadros. Para AMD, o VODKA recomenda a [versão do LarpCity para AMD](https://github.com/larpcity/larp/releases).
+> **O suporte a placas AMD é experimental.** O launcher detecta a placa sozinho: NVIDIA abre o núcleo VODKA, AMD abre o núcleo do Larp. Ainda não testamos numa AMD de verdade, e o próprio Larp tem relatos de crashes em AMD, de ruas pretas e de sombras quadriculadas. Placas Intel não são suportadas.
 
 > **Não inclui arquivos do jogo.** Você precisa da sua própria pasta do jogo (a que tem `game_scarlett_master.exe`).
 
@@ -52,9 +52,10 @@ O Windows pode avisar na primeira vez, porque o `.exe` não tem assinatura digit
 | &nbsp;&nbsp;Estilo *Fluidez alta, imagem mais limpa* (recomendado) | Preset A (modelo completo) | |
 | &nbsp;&nbsp;Estilo *Fluidez Máxima* | Preset C (FG Lite), movimento mais liso | |
 | **DLSS FG nativo**: o Frame Generation da própria placa, sem mods. A melhor opção para quem tem RTX 40/50 | RTX 40 e 50 | RTX 50 até 4x, RTX 40 2x |
-| **FSR 3 FG** | NVIDIA RTX 20 a 50 (a tecnologia é da AMD, mas placas AMD não são suportadas) | 2x |
+| **FSR 3 FG** | NVIDIA RTX 20 a 50 e AMD (experimental) | 2x |
+| **MVFG**: o gerador do Larp | AMD (experimental) | 2x a 6x |
 
-O launcher detecta a placa e desativa o que ela não suporta.
+O launcher detecta a placa, abre o núcleo certo (VODKA em NVIDIA, Larp em AMD) e mostra só o que ela suporta.
 
 No launcher, a aba **Correções realizadas** lista tudo o que foi corrigido na build, incluindo erros do VODKA e do Larp, e a aba **Orientações** reúne as dicas para o jogo rodar liso.
 
@@ -73,8 +74,10 @@ No launcher, a aba **Gráficos Avançados** traz as mesmas opções gráficas do
 ## O que tem aqui
 
 - Launcher gráfico (`bin/launcher.ps1`), aberto por `StivenLVDK Launcher.exe` (fonte em `bin/assets/launcher-exe.cs`).
-- `bin/launch.ps1`: abre o `vodka.exe` com o gerador escolhido e o tema rosa do menu.
+- `bin/placa.ps1`: descobre se a placa é NVIDIA ou AMD pelo código do fabricante.
+- `bin/launch.ps1`: abre o `vodka.exe` (NVIDIA) ou o `larp-amd/larp.exe` (AMD) com o gerador escolhido e o tema rosa do menu.
 - `bin/vodka.exe` (na Release): o [VODKA v0.6.0](https://github.com/skuza-oss/vodka) compilado pelo StivenLVDK. As mudanças (6x, menus em português, o visual novo do F10 portado do Larp e o título da janela) estão em `bin/licencas-vodka/fonte-stivenlarp/`, e a receita da compilação em `BUILD.txt`. Nada de qualidade de imagem foi alterado.
+- `bin/larp-amd/larp.exe` (na Release): o [Larp v1.3.1 para AMD](https://github.com/larpcity/larp) recompilado, só com o título da janela trocado (`bin/larp-amd/stivenlvdk-titulo.patch`). Não é uma build oficial do LarpCity.
 - Configurações otimizadas em `data/7952987A/settings.ini`, e "Restaurar padrão" no launcher para voltar a elas.
 
 ## Créditos

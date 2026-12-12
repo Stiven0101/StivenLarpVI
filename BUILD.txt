@@ -1,6 +1,6 @@
-StivenLVDK v3.0 - Windows (NVIDIA RTX 20/30/40/50)
+StivenLVDK v3.1 - Windows (NVIDIA RTX 20/30/40/50; AMD experimental)
 
-Nucleo: bin\vodka.exe = VODKA v0.6.0 (skuza, GPL-3.0) compilado pelo StivenLVDK.
+Nucleo NVIDIA: bin\vodka.exe = VODKA v0.6.0 (skuza, GPL-3.0) compilado pelo StivenLVDK.
   Fonte original: https://github.com/skuza-oss/vodka  (commit 88d765f726927340520885a15d95ec960cc3e2ce)
   Mudancas do StivenLVDK: bin\licencas-vodka\fonte-stivenlarp\ (stivenlarp-6x-ptbr.patch + pt.rs + look.rs)
     - geracao de quadros liberada ate 6x (o VODKA oficial vai ate 4x);
@@ -11,5 +11,10 @@ Nucleo: bin\vodka.exe = VODKA v0.6.0 (skuza, GPL-3.0) compilado pelo StivenLVDK.
   Nada de qualidade de imagem foi alterado. Os shaders de bin\shader-replace sao os oficiais do VODKA v0.5.5, mais o 6697dff15287e544 (luz volumetrica), novo na v0.6.0 e compilado aqui do fonte deles.
   Compilado com Rust 1.98.1, RUSTFLAGS=-C target-cpu=x86-64-v3 (CPU com AVX2), LTO fat, 1 codegen unit.
 
+Nucleo AMD (experimental): bin\larp-amd\larp.exe = Larp (LarpCity) v1.3.1 para AMD (GPL-3.0-or-later) compilado pelo StivenLVDK.
+  Fonte original: https://github.com/larpcity/larp  (branch release/amd-v1.3.1, commit 87f901788e88df0760a3dc486fed022a2755e2e5)
+  Unica mudanca: o titulo da janela mostra "StivenLVDK" (bin\larp-amd\stivenlvdk-titulo.patch). Nao e uma build oficial do LarpCity.
+  Os shaders de bin\larp-amd\shader-replace e as DLLs sao os do pacote oficial. Compilado com Rust 1.98.1, cargo build --release --locked -p larp.
+
 Gerador MFG Super Motion: bin\sm86 (dlssg_sm86, MIT, github.com/sdli1995/dlssg_for_sm86).
-Licencas: LICENSE.txt (GPL-3.0), bin\licencas-vodka\, bin\sm86\licencas\.
+Licencas: LICENSE.txt (GPL-3.0), bin\licencas-vodka\, bin\larp-amd\, bin\sm86\licencas\.

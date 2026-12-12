@@ -8,15 +8,21 @@
 # each launch).
 # ETAPA 39 (2026-12-10): o nucleo agora e o VODKA (bin\vodka.exe, github.com/skuza-oss/vodka, GPL-3.0),
 # fork do larp. O larp 1.2.4 foi para antigos\larp-1.2.4. O VODKA nao tem MVFG e vai ate 4x.
-param([switch]$Intro, [switch]$SeriesS, [switch]$Mvfg, [switch]$Sm86, [switch]$NativeFg)
+param([switch]$Intro, [switch]$SeriesS, [switch]$Mvfg, [switch]$Sm86, [switch]$NativeFg, [switch]$Larp)
 $ErrorActionPreference = 'Stop'
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
 
+# ETAPA 80: -Larp abre o nucleo do Larp (LarpCity, bin\larp-amd\larp.exe), para placas AMD: o VODKA e so NVIDIA.
+# ETAPA 81: descobre a placa aqui tambem, para os atalhos series-s.cmd e series-x.cmd abrirem o nucleo certo.
+. (Join-Path $bin 'placa.ps1')
+$placa = Select-Gpu @(Get-GpuList)
+if ($placa.Vendor -eq 'amd') { $Larp = $true }
+$core = if ($Larp) { 'larp-amd\larp.exe' } else { 'vodka.exe' }
 # ETAPA 26: sem o vodka.exe, quase sempre e o codigo-fonte do GitHub (Code > Download ZIP) no lugar do pacote da Release.
-if (-not (Test-Path (Join-Path $bin 'vodka.exe'))) {
+if (-not (Test-Path (Join-Path $bin $core))) {
     Write-Host ''
-    Write-Host '  Falta o bin\vodka.exe: esta pasta e o codigo-fonte do StivenLVDK, nao o pacote para jogar.' -ForegroundColor Yellow
+    Write-Host "  Falta o bin\$core`: esta pasta e o codigo-fonte do StivenLVDK, nao o pacote para jogar." -ForegroundColor Yellow
     Write-Host '  Baixe o StivenLVDK-vX.Y.zip em Assets, nesta pagina, e use a pasta dele:' -ForegroundColor Yellow
     Write-Host '  https://github.com/Stiven0101/StivenLVDK/releases/latest' -ForegroundColor Cyan
     Write-Host '  (o "Source code" e o botao Code > Download ZIP nao trazem o jogo pronto.)'
@@ -31,7 +37,7 @@ if (-not (Test-Path $title)) { throw "no game at ${title}: run configure.cmd aga
 
 # options.ini: `key = value` lines, `;` starts a comment. A key left out keeps the value below.
 $ini = Join-Path $here 'options.ini'
-$opt = @{ frame_rate = '60'; stream_budget = 'default' }
+$opt = @{ frame_rate = '60'; stream_budget = 'default'; fsr_fg_version = 'default' }   # fsr_fg_version: so no nucleo do Larp
 if (Test-Path $ini) {
     foreach ($line in Get-Content $ini) {
         $t = ($line -replace '[;#].*$', '').Trim()
@@ -75,7 +81,15 @@ if (Test-Path $setIni) {
     $res = Select-String -Path $setIni -Pattern '^\s*resolution\s*=\s*([0-9]+x[0-9]+)' | Select-Object -First 1
     if ($res) { $env:LARP_RESOLUTION = $res.Matches[0].Groups[1].Value }
 }
-if ($Sm86) {
+if ($Larp) {
+    # ETAPA 80: nucleo do Larp (AMD). Os shaders dele nao servem no VODKA: cache em outra pasta. Saves e settings.ini sao os mesmos.
+    $env:LARP_CACHE_DIR = Join-Path $here 'cache-amd'
+    Remove-Item env:LARP_DLSS_PRESET, env:LARP_OVERLAY_THEME, env:LARP_RESOLUTION -ErrorAction SilentlyContinue   # o Larp le a resolution do settings.ini
+    $env:LARP_LANGUAGE = 'pt-BR'
+    # o gerador da NVIDIA (dlss) nao existe na AMD: usa o MVFG
+    if ((Test-Path $setIni) -and (Select-String -Path $setIni -Pattern '^\s*frame_generator\s*=\s*dlss\s*$' -Quiet)) { $env:LARP_FRAME_GENERATOR = 'mvfg' }
+    if ($opt['fsr_fg_version'] -ne 'default') { $env:LARP_FSR_FG_VERSION = $opt['fsr_fg_version'] }
+} elseif ($Sm86) {
     # ETAPA 14/39: MFG Super Motion (dlssg_sm86) libera o DLSS Frame Generation na RTX 30 -> gerador 'dlss' no F10.
     # No VODKA, LARP_MFG_UNLOCKER recebe o caminho da DLL (bin\sm86\version.dll + dlssg_sm86.ini + dlssg_sm86\).
     # O VODKA vai ate 4x (o Super Motion aceitaria 6x: MaxGeneratedFrames=5 no dlssg_sm86.ini).
@@ -102,10 +116,11 @@ if ($SeriesS) { $args_ += @('--console', 'series-s') }
 if ($opt['stream_budget'] -ne 'default') { $args_ += @('--stream-budget', $opt['stream_budget']) }
 $args_ += '--'
 if (-not $Intro) { $args_ += '-skipToIIS' }
+Write-Host "placa: $($placa.Name) -> nucleo $core"
 Write-Host "game: $title, as an Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
 Write-Host "options.ini: $($opt['frame_rate']) frames a second, stream budget $($opt['stream_budget'])"
 Write-Host "log:  $log"
-$p = Start-Process -FilePath (Join-Path $bin 'vodka.exe') -ArgumentList $args_ -NoNewWindow -PassThru `
+$p = Start-Process -FilePath (Join-Path $bin $core) -ArgumentList $args_ -NoNewWindow -PassThru `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 $null = $p.Handle
 $p.WaitForExit()
