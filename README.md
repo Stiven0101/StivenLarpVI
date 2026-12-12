@@ -11,7 +11,7 @@
 Feito para RTX séries 2000/3000/4000/5000, com suporte experimental a placas AMD. Traz um launcher próprio, em preto e rosa, onde você escolhe o gerador de quadros, o multiplicador e o console, e ajusta todas as opções gráficas antes de jogar.
 
 > [!WARNING]
-> **O suporte a placas AMD é experimental.** O launcher detecta a placa sozinho: NVIDIA abre o núcleo VODKA, AMD abre o núcleo do Larp. Ainda não testamos numa AMD de verdade, e o próprio Larp tem relatos de crashes em AMD, de ruas pretas e de sombras quadriculadas. Placas Intel não são suportadas.
+> **O suporte a placas AMD é experimental.** O launcher detecta a placa sozinho: NVIDIA abre o núcleo VODKA, AMD abre o núcleo do Larp. Ainda não testamos numa AMD de verdade, e o próprio Larp tem relatos de crashes em AMD, de ruas pretas e de sombras quadriculadas. Placas Intel não são suportadas. Placas GTX não têm suporte oficial: o launcher avisa e deixa marcado o FSR 3 FG em 2x para quem quiser tentar.
 
 > **Não inclui arquivos do jogo.** Você precisa da sua própria pasta do jogo (a que tem `game_scarlett_master.exe`).
 

@@ -26,6 +26,7 @@ GERADORES DE QUADROS (no launcher)
   DLSS FG nativo - so RTX 40/50, sem mod (Streamline da NVIDIA). RTX 50 ate 6x (driver 595.97 ou mais novo), RTX 40 2x.
                    Nas RTX 50 o launcher ja deixa esta opcao marcada.
   FSR 3 FG       - o gerador da AMD (FSR), 2x. Funciona em NVIDIA e AMD.
+                   Nas GTX (sem suporte oficial) o launcher ja deixa esta opcao marcada.
   MVFG           - so aparece em placas AMD: o gerador do Larp, de 2x a 6x.
   Console: Series S (mais leve, recomendado) ou Series X.
 

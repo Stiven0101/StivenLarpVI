@@ -8,7 +8,7 @@ $here = Split-Path -Parent $bin
 $settingsIni = Join-Path $here 'data\7952987A\settings.ini'
 $sm86Ini     = Join-Path $bin 'sm86\dlssg_sm86.ini'
 $stateFile   = Join-Path $bin 'launcher.json'
-$appVersion  = '3.5'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
+$appVersion  = '3.6'   # versao deste pacote: suba a cada Release (tag vX.Y no GitHub)
 $releasesUrl = 'https://github.com/Stiven0101/StivenLVDK/releases/latest'
 
 $state = @{ console = 'S'; mode = 'dlss'; mult = '4x'; preset = 'A' }
@@ -320,7 +320,7 @@ if (Test-Path $stateFile) {
                 </RadioButton>
                 <RadioButton x:Name="ModeFsr" GroupName="mode" Style="{StaticResource CardOption}">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Title}" Text="FSR 3 FG"/>
+                    <WrapPanel><TextBlock Style="{StaticResource Title}" Text="FSR 3 FG" Margin="0,0,8,0"/><Border x:Name="FsrBadge" Style="{StaticResource Badge}" Margin="0,2,0,0" Visibility="Collapsed"><TextBlock Text="RECOMENDADO" FontSize="9.5" FontWeight="Bold" Foreground="#0B0B0F"/></Border></WrapPanel>
                     <TextBlock Style="{StaticResource Hint}" Text="O gerador de quadros da AMD (FSR). Imagem boa e leve, mas só 2x."/>
                   </StackPanel>
                 </RadioButton>
@@ -768,6 +768,7 @@ $gpu = @{
     Amd    = $gpuPick.Vendor -eq 'amd'
     Rtx50  = $gpuPick.Name -match 'GeForce RTX\s*50[5-9]0'   # ETAPA 89: so as GeForce (Quadro RTX 5000 e RTX 5000 Ada nao sao serie 50)
     Rtx40  = $gpuPick.Name -match 'RTX\s*40\d\d'
+    Gtx    = $gpuPick.Vendor -eq 'nvidia' -and $gpuPick.Name -match '\bGTX\b'   # ETAPA 91: sem DLSS
 }
 if (-not ($gpu.Rtx40 -or $gpu.Rtx50)) {
     $ui.ModeNative.IsEnabled = $false
@@ -792,6 +793,15 @@ if ($gpu.Rtx50) {
         $n = $dv -replace '\D', ''
         if ($n.Length -ge 5) { $gpu.Driver = [int]$n.Substring($n.Length - 5) }
     } catch { }
+}
+# ETAPA 91: GTX nao tem DLSS -> o FSR 3 FG (2x) vem recomendado e marcado. O Super Motion continua clicavel para quem quiser testar.
+if ($gpu.Gtx) {
+    $win.FindName('DlssBadge').Visibility = 'Collapsed'
+    $win.FindName('FsrBadge').Visibility = 'Visible'
+    $win.FindName('GpuWarnTitle').Text = 'Placa GTX: sem suporte oficial'
+    $win.FindName('GpuWarnText').Text = "Sua placa: $($gpu.Name). O StivenLVDK é feito para RTX, e o DLSS não existe nas GTX. Para tentar, use o FSR 3 FG, Series S e 1280x720. Há relatos de FPS baixo, interiores muito escuros e, em algumas GTX, jogo quase sem imagem."
+    $win.FindName('GpuWarnMore').Visibility = 'Collapsed'
+    $win.FindName('GpuWarn').Visibility = 'Visible'
 }
 if (-not $gpu.Nvidia) {
     $ui.ModeDlss.IsEnabled = $false
@@ -842,6 +852,8 @@ function Update-Ui {
 # estado inicial
 # ETAPA 89: na serie 50 o padrao e o nativo. Quem ja tinha escolhido antes passa uma vez; depois vale a escolha da pessoa.
 if ($gpu.Rtx50 -and -not $state.rtx50_native) { $state.mode = 'native'; $state.rtx50_native = $true }
+# ETAPA 91: nas GTX, o FSR; tambem passa uma vez so
+if ($gpu.Gtx -and -not $state.gtx_fsr) { $state.mode = 'fsr'; $state.gtx_fsr = $true }
 switch ($state.mode) { 'mvfg' { $ui.ModeDlss.IsChecked = $true } 'fsr' { $ui.ModeFsr.IsChecked = $true } 'native' { $ui.ModeNative.IsChecked = $true } default { $ui.ModeDlss.IsChecked = $true } }
 if (-not $ui.ModeNative.IsEnabled -and $ui.ModeNative.IsChecked) { $ui.ModeDlss.IsChecked = $true }
 if (-not $ui.ModeDlss.IsEnabled -and $ui.ModeDlss.IsChecked) { if ($gpu.Amd) { $ui.ModeMvfg.IsChecked = $true } else { $ui.ModeFsr.IsChecked = $true } }
