@@ -68,7 +68,7 @@ CREDITOS
   Larp (LarpCity) - o projeto original, base das features e nucleo para AMD, GPL-3.0-or-later: https://github.com/larpcity/larp
                      O bin\larp-amd\larp.exe e o Larp v1.3.1 para AMD recompilado, com o visual do StivenLVDK (F9, F10 e controle).
   VODKA, por skuza - o nucleo para NVIDIA, GPL-3.0-or-later: https://github.com/skuza-oss/vodka
-                     O StivenLVDK usa o VODKA v0.6.0 recompilado, com o 6x e a traducao para portugues.
+                     O StivenLVDK usa o VODKA v0.6.3 recompilado, com o 6x e a traducao para portugues.
                      O codigo dessas mudancas esta em bin\licencas-vodka\fonte-stivenlarp\.
   MFG Super Motion (dlssg_sm86) - sdli1995, licenca MIT (bin\sm86\licencas\).
   NVIDIA Streamline e DLSS - NVIDIA.

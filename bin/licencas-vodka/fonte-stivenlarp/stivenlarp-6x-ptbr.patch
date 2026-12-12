@@ -1,5 +1,5 @@
 diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
-index fa941d9..ad92a49 100644
+index 0622141..a7f4ffa 100644
 --- a/crates/larp-game/src/settings.rs
 +++ b/crates/larp-game/src/settings.rs
 @@ -491,7 +491,7 @@ pub const SETTINGS: &[Setting] = &[
@@ -12,7 +12,7 @@ index fa941d9..ad92a49 100644
          env: Some("LARP_FRAME_GENERATION"),
      },
 diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
-index 1b3d810..9c03fae 100644
+index 7db0e2a..7974d43 100644
 --- a/crates/larp-gpu/src/dlssfg.rs
 +++ b/crates/larp-gpu/src/dlssfg.rs
 @@ -94,8 +94,8 @@ use windows::core::Interface;
@@ -36,10 +36,10 @@ index 1b3d810..9c03fae 100644
          return Ok(MOST_GENERATED);
      }
 diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
-index d95349c..44420a2 100644
+index 7411276..f9dfc91 100644
 --- a/crates/larp-gpu/src/host.rs
 +++ b/crates/larp-gpu/src/host.rs
-@@ -14578,7 +14578,7 @@ impl Meter {
+@@ -14594,7 +14594,7 @@ impl Meter {
              self.caption = Some(buffer);
          }
          let Some(caption) = &self.caption else { return };
@@ -48,7 +48,7 @@ index d95349c..44420a2 100644
          let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
          text.push(0);
          // Setting the text waits for the window's thread (a title thread,
-@@ -15076,6 +15076,7 @@ fn title_window() -> Option<HWND> {
+@@ -15092,6 +15092,7 @@ fn title_window() -> Option<HWND> {
  /// The window the swap chain shows the picture in; 0 before there is one.
  static SHOWN_IN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
  
@@ -488,10 +488,25 @@ index 3e741f3..cbaaf69 100644
  /// `2 * WIDTH` pixels, true where set.
  pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
 diff --git a/crates/larp-gpu/src/overlay/perf.rs b/crates/larp-gpu/src/overlay/perf.rs
-index 73fd5a7..8fb5dfb 100644
+index 0619dac..076097d 100644
 --- a/crates/larp-gpu/src/overlay/perf.rs
 +++ b/crates/larp-gpu/src/overlay/perf.rs
-@@ -635,7 +635,7 @@ mod sampler {
+@@ -615,11 +615,11 @@ mod sampler {
+             Some(target) => {
+                 // Keep both figures within four columns, even on cards over 99 GB.
+                 let precision = usize::from(used.max(target) < 99.95);
+-                format!("used {used:.precision$}  target {target:.precision$} GB")
++                format!("usada {used:.precision$}  alvo {target:.precision$} GB")
+             }
+-            None => format!("used {used:.1} GB"),
++            None => format!("usada {used:.1} GB"),
+         };
+-        [line("VRAM", usage, tone), line("DXGI budget", format!("{:.1} GB", gb(budget)), Tone::Value)]
++        [line("VRAM", usage, tone), line("limite da VRAM", format!("{:.1} GB", gb(budget)), Tone::Value)]
+     }
+ 
+     /// A size as the pools' rows give it: GB with a decimal from 1 GB on,
+@@ -667,7 +667,7 @@ mod sampler {
          let mut parts: Vec<(&str, u64, [u8; 3])> =
              a.largest(Place::Card).into_iter().map(|(p, bytes)| (p.name(), bytes, colour(p))).collect();
          if a.free[Place::Card as usize] > 0 {
@@ -500,7 +515,7 @@ index 73fd5a7..8fb5dfb 100644
          }
          parts.sort_by_key(|&(_, bytes, _)| std::cmp::Reverse(bytes));
          let named = a.total(Place::Card);
-@@ -650,12 +650,12 @@ mod sampler {
+@@ -682,12 +682,12 @@ mod sampler {
          rows.push(meter(stacked, Some(share(budget)), 4));
          if unnamed > 0 {
              let at = parts.iter().position(|p| p.1 < unnamed).unwrap_or(parts.len());
@@ -515,7 +530,7 @@ index 73fd5a7..8fb5dfb 100644
          }
          for (name, bytes, c) in parts {
              // The remainder's name in the panel's dim tone: its colour is
-@@ -694,13 +694,19 @@ mod sampler {
+@@ -726,13 +726,19 @@ mod sampler {
              let longest = self.times.iter().copied().fold(0.0f32, f32::max);
              let mut head = Vec::new();
              if n > 0 {
@@ -541,8 +556,17 @@ index 73fd5a7..8fb5dfb 100644
                      after += width + 1;
                  }
                  head.push(span(after, "fps", Tone::Dim));
-@@ -712,9 +718,9 @@ mod sampler {
+@@ -742,14 +748,17 @@ mod sampler {
+                 head.push(span(3, "fps", Tone::Dim));
+             }
              let mut rows = vec![Row { band: Band::Head, spans: head }];
+-            if let Some([rw, rh, ow, oh]) = crate::dlss::dispatch_sizes() {
++            // StivenLVDK: so no painel completo; o simples fica como era.
++            if Size::of(self.toggles) != Size::Simple
++                && let Some([rw, rh, ow, oh]) = crate::dlss::dispatch_sizes()
++            {
+                 rows.push(line("Render", format!("{rw}x{rh} > {ow}x{oh}"), Tone::Value));
+             }
              if Size::of(self.toggles) == Size::Simple {
                  if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
 -                    rows.push(line("1% low", rate_and_time(one), Tone::Value));
@@ -553,7 +577,7 @@ index 73fd5a7..8fb5dfb 100644
                  }
                  return Panel { columns: COLUMNS, rows };
              }
-@@ -741,18 +747,18 @@ mod sampler {
+@@ -776,18 +785,18 @@ mod sampler {
              // slowest thousandth of them, each as the mean of those
              // frames' times (at least one frame), and the longest.
              if let Some([one, tenth, longest]) = super::frame_lows(self.minute.iter().copied()) {
@@ -577,25 +601,28 @@ index 73fd5a7..8fb5dfb 100644
              }
              // The processors: this process's share of all of them, and the
              // whole PC's (near 100% the PC is the limit, not the card).
-@@ -760,7 +766,7 @@ mod sampler {
-                 let tone = if pc >= 90.0 { Tone::Fixed } else { Tone::Value };
+@@ -796,9 +805,9 @@ mod sampler {
                  rows.push(line("CPU", format!("{own:.0}%  PC {pc:.0}%"), tone));
-                 let tone = if busiest >= 90.0 { Tone::Fixed } else { Tone::Value };
--                rows.push(line("busiest thread", format!("{busiest:.0}%"), tone));
-+                rows.push(line("thread mais ocupada", format!("{busiest:.0}%"), tone));
+                 if let Some(busiest) = busiest {
+                     let tone = if busiest >= 90.0 { Tone::Fixed } else { Tone::Value };
+-                    rows.push(line("busiest thread", format!("{busiest:.0}%"), tone));
++                    rows.push(line("thread mais ocupada", format!("{busiest:.0}%"), tone));
+                 } else {
+-                    rows.push(line("busiest thread", "-", Tone::Dim));
++                    rows.push(line("thread mais ocupada", "-", Tone::Dim));
+                 }
              }
              // Memory: the process's private memory in the PC's physical
-             // memory (`crate::host::private_resident`); the card's own memory in
-@@ -775,7 +781,7 @@ mod sampler {
-                 rows.push(line("VRAM", format!("{:.1} / {:.1} / {:.1} GB", gb(g[0][1]), gb(target), gb(g[0][0])), over(g[0])));
+@@ -814,7 +823,7 @@ mod sampler {
                  memory(&mut rows, g[0][0], g[0][1]);
                  if g[1][1] >= 1 << 29 {
--                    rows.push(line("shared", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), over(g[1])));
-+                    rows.push(line("compartilhada", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), over(g[1])));
+                     let tone = if g[1][1] > g[1][0] { Tone::Fixed } else { Tone::Value };
+-                    rows.push(line("shared", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), tone));
++                    rows.push(line("compartilhada", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), tone));
                  }
              }
              // Reflex 2 Frame Warp metrics (only shown in the expanded panel when enabled).
-@@ -790,7 +796,7 @@ mod sampler {
+@@ -829,7 +838,7 @@ mod sampler {
              let [made, loaded, making, waiting] = crate::pipeline::host_counts();
              rows.push(line("pipelines", format!("{}", made + loaded), Tone::Value));
              if waiting > 0 {
@@ -604,11 +631,27 @@ index 73fd5a7..8fb5dfb 100644
              }
              Panel { columns: COLUMNS, rows }
          }
+@@ -865,12 +874,12 @@ mod sampler {
+         #[test]
+         fn vram_rows_distinguish_target_from_dxgi_budget() {
+             let rows = vram_rows(10 << 30, Some(8 << 30), 9 << 30);
+-            assert_eq!(rows[0], line("VRAM", "used 10.0  target 8.0 GB", Tone::Fixed));
+-            assert_eq!(rows[1], line("DXGI budget", "9.0 GB", Tone::Value));
++            assert_eq!(rows[0], line("VRAM", "usada 10.0  alvo 8.0 GB", Tone::Fixed));
++            assert_eq!(rows[1], line("limite da VRAM", "9.0 GB", Tone::Value));
+             let rows = vram_rows(9 << 30, Some(8 << 30), 9 << 30);
+             assert_eq!(rows[0].spans[1].tone, Tone::Value);
+             let rows = vram_rows(8 << 30, None, 9 << 30);
+-            assert_eq!(rows[0], line("VRAM", "used 8.0 GB", Tone::Value));
++            assert_eq!(rows[0], line("VRAM", "usada 8.0 GB", Tone::Value));
+         }
+ 
+         #[test]
 diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
-index 9aa3aab..f9d8e3b 100644
+index bd05fb5..bea9a98 100644
 --- a/crates/larp-gpu/src/pipeline/make.rs
 +++ b/crates/larp-gpu/src/pipeline/make.rs
-@@ -1541,7 +1541,7 @@ fn progress_panel(made: u64, of: u64) -> crate::overlay::Panel {
+@@ -1535,7 +1535,7 @@ fn progress_panel(made: u64, of: u64) -> crate::overlay::Panel {
              Row {
                  band: Band::Plain,
                  spans: vec![
@@ -618,20 +661,20 @@ index 9aa3aab..f9d8e3b 100644
                  ],
              },
 diff --git a/crates/larp-gpu/src/streamline.rs b/crates/larp-gpu/src/streamline.rs
-index 47147fe..972cff0 100644
+index 0f02805..0c2e750 100644
 --- a/crates/larp-gpu/src/streamline.rs
 +++ b/crates/larp-gpu/src/streamline.rs
-@@ -1018,7 +1018,7 @@ pub(crate) fn dlssg(on: bool, count: u32) -> Option<u32> {
- /// state; the next present's `dlssg(true, count)` call sees `GIVEN != on` and
- /// re-enables DLSS-G cleanly on frame N+1.
- pub(crate) fn dlssg_rearm(count: u32) -> Option<u32> {
+@@ -1023,7 +1023,7 @@ pub(crate) fn dlssg_rearm(count: u32) -> Option<u32> {
+     // next present retries instead of reporting a cache hit.
+     GIVEN.store(0, Relaxed);
+     dlssg(false, 1)?;
 -    let requested = count.clamp(1, 3);
 +    let requested = count.clamp(1, 5); // StivenLVDK: ate 6x (5 gerados); o VODKA usa 3 (4x)
      let cap = STEPPED_DOWN_MAX.load(Relaxed);
-     let effective = if cap > 0 { requested.min(cap) } else { requested };
-     GIVEN.store(0, Relaxed);
+     Some(if cap > 0 { requested.min(cap) } else { requested })
+ }
 diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
-index 93eec3b..fb11af3 100644
+index c311cc9..2fdddb9 100644
 --- a/crates/larp-hle/src/modules/gameinput.rs
 +++ b/crates/larp-hle/src/modules/gameinput.rs
 @@ -224,9 +224,21 @@ pub(crate) fn note_input(input: LastInput) {
@@ -693,9 +736,9 @@ index 93eec3b..fb11af3 100644
      ];
      let mut held = KEYS
          .iter()
-@@ -818,6 +838,10 @@ impl Hub {
-             *PS_IDS.lock().unwrap_or_else(|e| e.into_inner()) = pads.iter().map(|&(id, _)| id).collect();
-             pads.first().map(|&(_, pad)| pad)
+@@ -839,6 +859,10 @@ impl Hub {
+             }
+             None
          };
 +        // StivenLVDK: qual controle esta ligado (para dar prioridade a ele, `last_input`).
 +        let ps_connected = hid_ps_pad.is_some() || pads.iter().zip(ps_slots.iter()).any(|(p, &is_ps)| is_ps && p.is_some());
@@ -704,7 +747,7 @@ index 93eec3b..fb11af3 100644
          let any_ps_pressed = pads
              .iter()
              .zip(ps_slots.iter())
-@@ -1703,6 +1727,12 @@ mod host {
+@@ -1730,6 +1754,12 @@ mod host {
          // Left/right modifier keys only, as devices report them; no mouse buttons (below 0x08).
          let held = (0x08..=0xFE_u8)
              .filter(|vk| !(0x10..=0x12).contains(vk))
@@ -718,10 +761,10 @@ index 93eec3b..fb11af3 100644
              .filter(|&vk| unsafe { GetAsyncKeyState(i32::from(vk)) } < 0);
          key_states(held)
 diff --git a/crates/larp-hle/src/modules/gameinput/mnk.rs b/crates/larp-hle/src/modules/gameinput/mnk.rs
-index cd470d3..d58aa75 100644
+index 7c6bbe9..31d4c31 100644
 --- a/crates/larp-hle/src/modules/gameinput/mnk.rs
 +++ b/crates/larp-hle/src/modules/gameinput/mnk.rs
-@@ -1204,7 +1204,17 @@ pub(crate) fn hides_cursor() -> bool {
+@@ -1319,7 +1319,17 @@ pub(crate) fn hides_cursor() -> bool {
      enabled()
          && !MENU_OPEN.load(Relaxed)
          && !USER_UNLOCKED.load(Relaxed)
@@ -740,7 +783,7 @@ index cd470d3..d58aa75 100644
  }
  
  #[derive(Default)]
-@@ -1481,6 +1491,7 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<PadState> {
+@@ -1608,6 +1618,7 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<PadState> {
      let mut pid = 0;
      unsafe { wm::GetWindowThreadProcessId(hwnd, &mut pid) };
      if MENU_OPEN.load(Relaxed) || hwnd.is_null() || pid != std::process::id() {
@@ -748,7 +791,7 @@ index cd470d3..d58aa75 100644
          crate::mouselook::set_captured(hwnd, false);
          crate::mouselook::set_right_stick_override(false);
          crate::mouselook::set_stick_routed(false);
-@@ -1492,6 +1503,21 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<PadState> {
+@@ -1619,6 +1630,21 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<PadState> {
      if m.window != hwnd as usize {
          *m = Mouse { window: hwnd as usize, ..Default::default() };
      }
@@ -770,7 +813,7 @@ index cd470d3..d58aa75 100644
      // The mouse buttons held now, a bit per virtual key.
      // SAFETY: plain Win32 queries.
      let physical = [1u8, 2, 4, 5, 6]
-@@ -1798,8 +1824,16 @@ pub(crate) fn window_message(hwnd: *mut std::ffi::c_void, message: u32, wparam:
+@@ -2058,8 +2084,16 @@ pub(crate) fn window_message(hwnd: *mut std::ffi::c_void, message: u32, wparam:
      if ui != UiMode::None {
          match message {
              wm::WM_SETCURSOR if (lparam & 0xFFFF) as u32 == wm::HTCLIENT => {
@@ -789,7 +832,7 @@ index cd470d3..d58aa75 100644
              }
              wm::WM_KILLFOCUS => forget_buttons(),
 diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
-index 4887c1b..32e3cbe 100644
+index 6ec46a3..9f5c04e 100644
 --- a/crates/larp-hle/src/settings.rs
 +++ b/crates/larp-hle/src/settings.rs
 @@ -23,7 +23,9 @@
@@ -832,7 +875,7 @@ index 4887c1b..32e3cbe 100644
  /// An option's value: one of its choices, or `None`, the title's own (the
  /// layer's, for one of the layer's options).
  type Pick = Option<usize>;
-@@ -207,6 +227,8 @@ fn env(s: &Setting) -> Option<(String, f64)> {
+@@ -210,6 +230,8 @@ fn env(s: &Setting) -> Option<(String, f64)> {
              "1" | "2" => Some(1.0),
              "3" => Some(2.0),
              "4" => Some(3.0),
@@ -859,7 +902,7 @@ index 26ab1d3..6a0b53a 100644
  }
  
 diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
-index dd4aea4..972a5f6 100644
+index d6cb6a3..8ff6022 100644
 --- a/crates/larp-hle/src/settings/menu.rs
 +++ b/crates/larp-hle/src/settings/menu.rs
 @@ -13,7 +13,7 @@ use larp_gpu::overlay::{self, Band, Panel, Row, Span, Tone};
@@ -939,7 +982,7 @@ index dd4aea4..972a5f6 100644
  }
  
  /// The options of settings page `page`, by index into the state's: not one given
-@@ -136,18 +188,18 @@ fn on_page(s: &State, page: usize) -> Vec<usize> {
+@@ -136,17 +188,17 @@ fn on_page(s: &State, page: usize) -> Vec<usize> {
          .collect()
  }
  
@@ -953,15 +996,14 @@ index dd4aea4..972a5f6 100644
      index.checked_sub(1)
  }
  
- /// Whether the menu leaves out choice `index` (as [`index`] counts) of
- /// `def`: Native / DLAA on a Series S, where the title asserts at a native
- /// render size (`larp_gpu::dlss` answers it as Quality there anyway).
+ /// Hide Native when the active profile, output or backend cannot use it.
+ /// Recheck on confirmation too, in case the backend changed while editing.
 -fn hidden(def: &larp_game::settings::Setting, index: usize) -> bool {
 +pub(super) fn hidden(def: &larp_game::settings::Setting, index: usize) -> bool {
      matches!(def.target, Target::UpscalerScale)
-         && pick(index).is_some_and(|i| def.choices[i].value >= 0.98)
-         && larp_gpu::console::current() == larp_gpu::console::Console::SeriesS
-@@ -210,25 +262,25 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+         && pick(index).is_some_and(|i| def.choices[i].value == 1.0)
+         && !larp_gpu::dlss::native_available()
+@@ -209,25 +261,25 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
              s.menu.rebind_swallow = true;
              let meta = mnk::CONTROLS[rb.control_idx];
              if vk == 0x1B /* Esc */ {
@@ -992,7 +1034,7 @@ index dd4aea4..972a5f6 100644
                  });
              }
              show(s);
-@@ -273,6 +325,11 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+@@ -272,6 +324,11 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
          s.menu.swallow = false;
          return false;
      }
@@ -1004,7 +1046,7 @@ index dd4aea4..972a5f6 100644
      let now = Instant::now();
      let mut act = pressed;
      match s.menu.repeat {
-@@ -296,10 +353,11 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+@@ -295,10 +352,11 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
      true
  }
  
@@ -1017,7 +1059,7 @@ index dd4aea4..972a5f6 100644
      s.menu.rebind = None;
      s.menu.rebind_swallow = false;
      s.menu.repeat = None;
-@@ -452,7 +510,7 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -451,7 +509,7 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
      };
      s.menu.note = Some(match res {
          Ok(msg) => msg,
@@ -1026,7 +1068,7 @@ index dd4aea4..972a5f6 100644
      });
  }
  
-@@ -487,7 +545,7 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -486,7 +544,7 @@ fn act_on_controls(s: &mut State, act: u32) {
          s.menu.page = (s.menu.page + 1) % PAGE_COUNT;
      } else if act & CONFIRM != 0 {
          if !mnk::enabled() {
@@ -1035,7 +1077,7 @@ index dd4aea4..972a5f6 100644
              return;
          }
          match row {
-@@ -498,10 +556,10 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -497,10 +555,10 @@ fn act_on_controls(s: &mut State, act: u32) {
              ControlRow::ResetDefaults => {
                  s.menu.note = Some(match mnk::reset_defaults() {
                      Ok(p) => format!(
@@ -1048,7 +1090,7 @@ index dd4aea4..972a5f6 100644
                  });
              }
              _ => s.menu.edit = Some(control_current_idx(row)),
-@@ -522,6 +580,10 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -521,6 +579,10 @@ fn act_on_controls(s: &mut State, act: u32) {
  }
  
  fn act_on(s: &mut State, act: u32) {
@@ -1059,7 +1101,7 @@ index dd4aea4..972a5f6 100644
      let page = s.menu.page;
      if page == CONTROLS_PAGE {
          act_on_controls(s, act);
-@@ -560,7 +622,7 @@ fn act_on(s: &mut State, act: u32) {
+@@ -559,7 +621,7 @@ fn act_on(s: &mut State, act: u32) {
          match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
              Some(var) => {
                  s.menu.note = Some(format!(
@@ -1067,8 +1109,8 @@ index dd4aea4..972a5f6 100644
 +                    "Fixado por {var} no ambiente: não muda aqui."
                  ))
              }
-             None => s.menu.edit = Some(index(s.opts[o].wanted)),
-@@ -581,7 +643,7 @@ fn act_on(s: &mut State, act: u32) {
+             None => {
+@@ -590,7 +652,7 @@ fn act_on(s: &mut State, act: u32) {
  
  /// The file's value of option `o` becomes `to`: written to the file at
  /// once, and given to the title at once or at the next start.
@@ -1077,7 +1119,7 @@ index dd4aea4..972a5f6 100644
      let opt = &mut s.opts[o];
      if opt.wanted == to {
          return;
-@@ -621,7 +683,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
+@@ -630,7 +692,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
      let mut lines = vec![String::new()];
      for word in text.split_whitespace() {
          let line = lines.last_mut().expect("one line at least");
@@ -1086,7 +1128,7 @@ index dd4aea4..972a5f6 100644
              lines.push(word.to_owned());
          } else {
              if !line.is_empty() {
-@@ -647,23 +709,23 @@ fn rule() -> Row {
+@@ -656,23 +718,23 @@ fn rule() -> Row {
  
  fn when_text(when: When) -> (&'static str, Tone) {
      match when {
@@ -1117,7 +1159,7 @@ index dd4aea4..972a5f6 100644
          title.push(span(column, text, tone));
          column += width;
      }
-@@ -673,73 +735,73 @@ fn title_bar(page: usize) -> Row {
+@@ -682,73 +744,73 @@ fn title_bar(page: usize) -> Row {
  fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
      match r {
          ControlRow::AimSensitivity => (
@@ -1223,7 +1265,7 @@ index dd4aea4..972a5f6 100644
          ),
      }
  }
-@@ -753,7 +815,7 @@ fn show_controls(s: &State) {
+@@ -762,7 +824,7 @@ fn show_controls(s: &State) {
      rows.push(row(
          Band::Plain,
          vec![
@@ -1232,7 +1274,7 @@ index dd4aea4..972a5f6 100644
              span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
          ],
      ));
-@@ -767,17 +829,18 @@ fn show_controls(s: &State) {
+@@ -776,17 +838,18 @@ fn show_controls(s: &State) {
          let selected = top + slot == at;
          let (label, value, when, _) = control_row_view(item);
          let label_tone = if selected { Tone::Heading } else { Tone::Text };
@@ -1256,7 +1298,7 @@ index dd4aea4..972a5f6 100644
              spans.push(span(WHEN_AT, when, when_tone));
          } else {
              spans.push(span(VALUE_AT, value, Tone::Value));
-@@ -795,11 +858,11 @@ fn show_controls(s: &State) {
+@@ -804,11 +867,11 @@ fn show_controls(s: &State) {
      }
  
      let effect_text = if s.menu.rebind.is_some() {
@@ -1271,7 +1313,7 @@ index dd4aea4..972a5f6 100644
      };
      let mut effect = wrap(&effect_text, (COLUMNS - 2) as usize);
      effect.resize(EFFECT_ROWS, String::new());
-@@ -811,8 +874,8 @@ fn show_controls(s: &State) {
+@@ -820,8 +883,8 @@ fn show_controls(s: &State) {
      }
  
      let status = s.menu.note.clone().unwrap_or_else(|| match mnk::bindings_path() {
@@ -1282,7 +1324,7 @@ index dd4aea4..972a5f6 100644
      });
      let max_status = (COLUMNS - 2) as usize;
      let status = if status.chars().count() > max_status {
-@@ -831,18 +894,28 @@ fn show_controls(s: &State) {
+@@ -840,18 +903,28 @@ fn show_controls(s: &State) {
      rows.push(row(Band::Plain, vec![span(1, status, Tone::Later)]));
      rows.push(rule());
      let hints = if s.menu.rebind.is_some() {
@@ -1314,7 +1356,7 @@ index dd4aea4..972a5f6 100644
      let page = s.menu.page;
      if page == CONTROLS_PAGE {
          show_controls(s);
-@@ -854,8 +927,8 @@ fn show(s: &State) {
+@@ -863,8 +936,8 @@ fn show(s: &State) {
      let mut rows = Vec::new();
      rows.push(title_bar(page));
      let about_page = match PAGES[page] {
@@ -1325,7 +1367,7 @@ index dd4aea4..972a5f6 100644
      };
      rows.push(row(
          Band::Plain,
-@@ -873,23 +946,23 @@ fn show(s: &State) {
+@@ -882,23 +955,23 @@ fn show(s: &State) {
          let opt = &s.opts[o];
          let selected = top + slot == at;
          let label_tone = if selected { Tone::Heading } else { Tone::Text };
@@ -1353,7 +1395,7 @@ index dd4aea4..972a5f6 100644
                  let (w, t) = when_text(opt.when(s.live));
                  spans.push(span(WHEN_AT, w, t));
              }
-@@ -905,7 +978,7 @@ fn show(s: &State) {
+@@ -914,7 +987,7 @@ fn show(s: &State) {
      }
      rows.push(rule());
      let selected = list.get(at).map(|&o| &s.opts[o]);
@@ -1362,16 +1404,16 @@ index dd4aea4..972a5f6 100644
      about.resize(ABOUT_ROWS, String::new());
      for line in about.into_iter().take(ABOUT_ROWS) {
          rows.push(row(Band::Plain, vec![span(1, line, Tone::Text)]));
-@@ -913,7 +986,7 @@ fn show(s: &State) {
+@@ -922,7 +995,7 @@ fn show(s: &State) {
      let (effect, effect_tone, state_line) = match selected {
          Some(o) => match (&o.env, o.def.env) {
              (Some((text, _)), Some(var)) => (
 -                format!("Fixed by {var}={text} in the environment; the file's value is not used."),
 +                format!("Fixado por {var}={text} no ambiente; o valor do arquivo não é usado."),
                  Tone::Fixed,
-                 String::new(),
-             ),
-@@ -925,9 +998,9 @@ fn show(s: &State) {
+                 if o.def.target == Target::UpscalerScale {
+                     super::ours_status(o.def.target)
+@@ -938,9 +1011,9 @@ fn show(s: &State) {
                      Tone::Later
                  };
                  let running = if o.wanted != o.running && !matches!(when, When::Now | When::Reset) {
@@ -1383,7 +1425,7 @@ index dd4aea4..972a5f6 100644
                  };
                  (file::when(when), tone, running)
              }
-@@ -947,16 +1020,16 @@ fn show(s: &State) {
+@@ -960,16 +1033,16 @@ fn show(s: &State) {
              Band::Plain,
              vec![span(
                  1,

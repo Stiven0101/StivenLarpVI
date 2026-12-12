@@ -126,7 +126,7 @@ pub(super) fn about(key: &str, en: &'static str) -> &'static str {
         "display_mode" => "Sem bordas: ocupa o monitor todo, Alt+Tab instantâneo (padrão). Janela: janela comum com moldura. Alt+Enter alterna.",
         "hdr" => "Saída HDR10 (BT.2020 PQ). Precisa do HDR do Windows ligado no monitor; senão volta para SDR.",
         "frame_rate" => "Quadros por segundo que o jogo busca: o intervalo de quadro pedido e o menor passo do relógio do jogo.",
-        "upscaler" => "Quem faz o upscale: NVIDIA DLSS ou AMD FSR, no lugar do upscaler do próprio jogo (desligado).",
+        "upscaler" => "Quem faz o upscale: NVIDIA DLSS ou AMD FSR, no lugar do upscaler do próprio jogo (TAAU).",
         "upscaler_mode" => "Tamanho de render: nativo 1.0 (DLAA), ultra qualidade 0.77, qualidade 0.667, equilibrado 0.58, desempenho 0.5, ultra desempenho 0.333.",
         "upscaler_sharpening" => "Força da nitidez na imagem com upscale (desligado a 1.0): RCAS ou CAS da AMD no DLSS, o RCAS do próprio FSR no FSR.",
         "upscaler_sharpener" => "Filtro de nitidez usado com o DLSS: AMD RCAS (anti-halo e menos ruído, padrão) ou AMD CAS (microcontraste). Troca na hora.",
@@ -199,6 +199,9 @@ pub(super) fn shown(text: String) -> String {
     if let Some(inner) = text.strip_prefix("title (").and_then(|t| t.strip_suffix(')')) {
         return format!("do jogo ({})", word(inner));
     }
+    if text == "Game Default (TAAU)" {
+        return "do jogo (TAAU)".to_owned();
+    }
     if text == "title" {
         return "do jogo".to_owned();
     }
@@ -207,6 +210,7 @@ pub(super) fn shown(text: String) -> String {
 
 fn word(text: &str) -> &str {
     match text {
+        "DLSS where the card has it, else FSR" => "DLSS ou FSR",
         "off" => "desligado",
         "on" => "ligado",
         "native" => "nativo",

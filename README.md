@@ -76,7 +76,7 @@ No launcher, a aba **Gráficos Avançados** traz as mesmas opções gráficas do
 - Launcher gráfico (`bin/launcher.ps1`), aberto por `StivenLVDK Launcher.exe` (fonte em `bin/assets/launcher-exe.cs`).
 - `bin/placa.ps1`: descobre se a placa é NVIDIA ou AMD pelo código do fabricante.
 - `bin/launch.ps1`: abre o `vodka.exe` (NVIDIA) ou o `larp-amd/larp.exe` (AMD) com o gerador escolhido e o tema rosa do menu.
-- `bin/vodka.exe` (na Release): o [VODKA v0.6.0](https://github.com/skuza-oss/vodka) compilado pelo StivenLVDK. As mudanças (6x, menus em português, o visual novo do F10 portado do Larp e o título da janela) estão em `bin/licencas-vodka/fonte-stivenlarp/`, e a receita da compilação em `BUILD.txt`. Nada de qualidade de imagem foi alterado.
+- `bin/vodka.exe` (na Release): o [VODKA v0.6.3](https://github.com/skuza-oss/vodka) compilado pelo StivenLVDK. As mudanças (6x, menus em português, o visual novo do F10 portado do Larp e o título da janela) estão em `bin/licencas-vodka/fonte-stivenlarp/`, e a receita da compilação em `BUILD.txt`. Nada de qualidade de imagem foi alterado.
 - `bin/larp-amd/larp.exe` (na Release): o [Larp v1.3.1 para AMD](https://github.com/larpcity/larp) recompilado com o visual e os ajustes de controle do StivenLVDK (`bin/larp-amd/stivenlvdk-larp.patch`). Não é uma build oficial do LarpCity.
 - Configurações otimizadas em `data/7952987A/settings.ini`, e "Restaurar padrão" no launcher para voltar a elas.
 
